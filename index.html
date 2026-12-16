@@ -216,8 +216,8 @@ body.staff .mgr{display:none!important}body:not(.staff) .stf{display:none!import
       </div></div></section>
     <section class="c7 mgr"><div class="card"><h3>Rating Google Maps</h3><div id="rvMain"></div></div></section>
     <section class="c7 stf"><div class="card"><h3>7 Hari Terakhir</h3><div id="meChart"></div><div class="ovf" id="meLog" style="margin-top:10px"></div></div></section>
-    <section class="c12 mgr"><div class="card"><div class="top"><h3>Progres Upload Rating</h3><a class="more ed" href="#akun">Akun petugas →</a></div><div id="rvToday"></div></div></section>
-    <section class="c12 mgr"><div class="card"><h3>Progres Harian (14 hari)</h3><div class="sub">Jumlah bukti rating yang diupload CS, Loket &amp; Security</div><div id="rvDaily"></div><div class="ovf" id="rvMat" style="margin-top:10px"></div></div></section>
+    <section class="c12"><div class="card"><div class="top"><h3>Progres Upload Rating</h3><a class="more ed mgr" href="#akun">Akun petugas →</a></div><div id="rvToday"></div></div></section>
+    <section class="c12"><div class="card"><h3>Progres Harian (14 hari)</h3><div class="sub">Jumlah bukti rating yang diupload CS, Loket &amp; Security</div><div id="rvDaily"></div><div class="ovf" id="rvMat" style="margin-top:10px"></div></div></section>
     <section class="c12 mgr"><div class="card"><h3>Upload Terbaru</h3><div class="ovf" id="rvLog"></div></div></section>
   </div>
 
@@ -278,6 +278,9 @@ body.staff .mgr{display:none!important}body:not(.staff) .stf{display:none!import
   <div class="br"><a class="m" href="#visit">🤝<span>Visit</span></a><a class="m" href="#prospek">📇<span>Customer</span></a><a class="m" onclick="menu(1)">☰<span>Menu</span></a><a class="s" href="#problem">📝<span>Problem</span></a><a class="s" onclick="logout()">⎋<span>Keluar</span></a></div>
 </nav>
 <div class="modal" id="fm"><form onsubmit="return fmSubmit(event)" style="width:min(680px,95vw);max-height:92vh;overflow:auto"><div class="top"><h3 id="fmT"></h3><button type="button" class="btn" onclick="$('fm').classList.remove('show')">Tutup</button></div><div id="fmF" class="fgrid"></div><div id="fmPh"></div><div id="fmFw"></div><div id="fmP"></div><div style="display:flex;gap:8px"><button class="gold" style="flex:1">Simpan</button><button type="button" class="btn" id="fmDel" style="display:none;background:#7a1f1f;border-color:#d93636" onclick="fmDelete()">Hapus</button></div><small id="fmM" style="color:var(--m)"></small></form></div>
+<div class="modal" id="dm" style="z-index:65"><div style="width:min(720px,95vw);max-height:90vh;overflow:auto"><div class="top"><h3 id="dmT"></h3><button class="btn" onclick="$('dm').classList.remove('show')">Tutup</button></div><div id="dmB"></div></div></div>
+<div class="modal" id="lb" style="z-index:80" onclick="this.classList.remove('show')"><div style="text-align:center"><img id="lbI" alt="foto bukti" style="max-width:86vw;max-height:74vh"><br><a id="lbA" target="_blank" rel="noopener">Buka di Drive</a> <button class="btn">Tutup</button></div></div>
+<div id="tst" role="status" style="position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#0f2147;color:#fff;padding:10px 18px;border-radius:10px;z-index:90;display:none"></div>
 <div class="modal" id="txm"><div style="background:var(--card);border:1px solid var(--gold);border-radius:10px;padding:18px;width:min(720px,95vw);max-height:90vh;overflow:auto"><div class="top"><h3 id="txT"></h3><button class="btn" onclick="$('txm').classList.remove('show')">Tutup</button></div><div id="txB" style="margin-top:8px"></div></div></div>
 
 <script>
@@ -328,7 +331,7 @@ async function doLogin(e) {
 }
 function logout() {
   LS.del('tk'); LS.del('me'); LS.del('dc'); ME = null; D = null; LD = ''; CU = null; CMC = {}; CMP = {u: false}; Q = [];
-  ['fm','txm','cp'].forEach(i => $(i).classList.remove('show'));
+  ['fm','txm','cp','dm','lb'].forEach(i => $(i).classList.remove('show'));
   document.body.classList.remove('staff'); $('lg').style.display = 'grid'; $('lgM').textContent = ''; $('lgP').value = '';
 }
 function boot() {
@@ -458,13 +461,14 @@ function chartHtml(tall) {
   }
   return `<div class="chartwrap"><svg viewBox="0 0 ${W} ${H}">${s}</svg></div><div class="hpinfo insight" style="display:none"></div><div class="lgd">${SR.map(n => `<span style="color:${SC[n] || '#888'}">■</span> ${n}`).join(' &nbsp;')} &nbsp;<span style="color:#0f2147">●━</span> Harga emas LM/gr &nbsp;<span style="color:#d93636">╌╌</span> kebutuhan rata-rata/hari · klik titik untuk harga${FULL() ? ', klik batang untuk transaksi' : ''}</div><div class="insight">${ins}</div>`;
 }
-function gBars(rows, keys, cols, names) {
+function gBars(rows, keys, cols, names, klik) {
   const W = 900, H = 280, L = 40, Tp = 20, Bt = 30, pw = W - L - 10, ph = H - Tp - Bt, mx = Math.max(1, ...rows.flatMap(r => keys.map(k => r[k] || 0))) * 1.18, bw = pw / Math.max(rows.length, 1), gw = Math.min(bw * .8 / keys.length, 22);
   let s = '';
   [0, .5, 1].forEach(f => { const y = Tp + ph - ph * f; s += `<line x1="${L}" x2="${W - 10}" y1="${y}" y2="${y}" stroke="#e4e9f1"/><text x="${L - 5}" y="${y + 4}" fill="#6a7893" font-size="11" text-anchor="end">${Math.round(mx * f)}</text>`; });
   rows.forEach((r, i) => {
     const cx = L + i * bw + bw / 2;
     keys.forEach((k, j) => { const v = r[k] || 0, hh = v / mx * ph, x = cx - gw * keys.length / 2 + j * gw; s += `<rect x="${x}" y="${Tp + ph - hh}" width="${gw - 2}" height="${hh}" rx="2" fill="${cols[j]}"><title>${sd(r.d)} · ${names[j]}: ${v}</title></rect>`; });
+    if (klik) s += `<rect x="${cx - bw / 2}" y="${Tp}" width="${bw}" height="${ph + Bt}" fill="transparent" style="cursor:pointer" onclick="${klik}('${r.d}')"><title>${sd(r.d)}: ${r[keys[0]] || 0} upload, klik untuk riwayat</title></rect>`;
     if (rows.length <= 18 || i % 2 === 0) s += `<text x="${cx}" y="${H - 10}" fill="#6a7893" font-size="11" text-anchor="middle">${+r.d.slice(8)}</text>`;
   });
   return `<div class="chartwrap"><svg viewBox="0 0 ${W} ${H}">${s}</svg></div><div class="lgd">${names.map((n, j) => `<span style="color:${cols[j]}">■</span> ${n}`).join(' &nbsp;')}</div>`;
@@ -555,7 +559,7 @@ function gmbCompact() {
   <div class="kv">Upload rating hari ini<b>${U.today.c}</b><small>${nm || 'belum ada upload'}</small></div>`;
 }
 function barRows(by, mx) {
-  return by.map(x => `<div style="margin:8px 0"><div style="display:flex;justify-content:space-between;font-size:13px"><span><b>${esc(x.n)}</b> <small style="color:var(--m)">${esc(x.unit)}</small></span><b style="color:${x.c ? 'var(--t)' : '#c02f2f'}">${x.c || 'belum'}</b></div><div class="bar" style="margin:4px 0"><i style="width:${mx ? x.c / mx * 100 : 0}%;background:#1f9d55"></i></div></div>`).join('');
+  return by.map((x, i) => `<div style="margin:8px 0;cursor:pointer" onclick="gmbOrang('${esc(x.u)}')" role="button" tabindex="0">${i < 3 && x.c ? ['🥇', '🥈', '🥉'][i] + ' ' : ''}<div style="display:flex;justify-content:space-between;font-size:13px"><span><b>${esc(x.n)}</b> <small style="color:var(--m)">${esc(x.unit)}</small></span><b style="color:${x.c ? 'var(--t)' : '#c02f2f'}">${x.c || 'belum'}</b></div><div class="bar" style="margin:4px 0"><i style="width:${mx ? x.c / mx * 100 : 0}%;background:#1f9d55"></i></div></div>`).join('');
 }
 function logTable(L, adm) {
   const ok = id => /^[\w-]+$/.test(id || '');
@@ -573,12 +577,15 @@ function renderReview() {
     <small>${c.r >= 4.9 ? '' : `Kisaran ${c.nHi.toLocaleString('id-ID')}–${c.nLo.toLocaleString('id-ID')} ulasan ★5, karena rating Google dibulatkan 1 desimal (rata-rata asli antara ${dec(c.r - .05)} dan ${dec(c.r + .05)}). Hitungan: rata-rata baru harus ≥ 4,85 dan tidak ada ulasan lain masuk.`}</small></div>
   <table class="sm"><tr><th>Tanggal</th><th>Rating</th><th>Ulasan</th><th>+Ulasan</th><th>Δ Rating</th></tr>${rows}</table>
   <button class="btn2" style="margin-top:10px" onclick="editGmb()">Update rating Google hari ini</button>`;
+  renderTeam(U);
+  $('rvLog').innerHTML = logTable(U.log, true);
+}
+function renderTeam(U) {
   const mx = Math.max(1, ...U.today.by.map(x => x.c));
-  $('rvToday').innerHTML = `<div class="kv" style="margin-bottom:6px">Rating diupload · ${fmtD(D.meta.date)}<b>${U.today.c}</b><small>bulan ini: ${U.month.c} upload</small></div>` + (U.today.by.length ? barRows(U.today.by, mx) : '<div class="insight">Belum ada akun petugas. Buat di menu <a href="#akun"><b>Akun Petugas</b></a>.</div>');
-  $('rvDaily').innerHTML = U.daily.length ? gBars(U.daily, ['c'], ['#1f9d55'], ['Rating diupload / hari']) : '';
+  $('rvToday').innerHTML = `<div class="sub">Klik nama untuk riwayat upload.</div><div class="kv" style="margin-bottom:6px">Rating diupload · ${fmtD(D.meta.date)}<b>${U.today.c}</b><small>bulan ini: ${U.month.c} upload</small></div>` + (U.today.by.length ? barRows(U.today.by, mx) : '<div class="insight">Belum ada akun petugas. Buat di menu Akun Petugas.</div>');
+  $('rvDaily').innerHTML = U.daily.length ? gBars(U.daily, ['c'], ['#1f9d55'], ['Rating diupload / hari'], 'gmbHari') : '';
   const dd = U.daily.slice(-7);
   $('rvMat').innerHTML = U.month.by.length ? `<table class="sm"><tr><th>Petugas</th>${dd.map(x => `<th>${sd(x.d)}</th>`).join('')}<th>Bulan ini</th></tr>${U.month.by.map(p => `<tr><td style="text-align:left"><b>${esc(p.n)}</b> <small style="color:var(--m)">${esc(p.unit)}</small></td>${dd.map(x => `<td>${x.u[p.u] || '·'}</td>`).join('')}<td><b>${p.c}</b></td></tr>`).join('')}</table>` : '';
-  $('rvLog').innerHTML = logTable(U.log, true);
 }
 function editGmb() {
   const c = gmbCalc().cur;
@@ -602,6 +609,7 @@ function renderMe() {
   $('meK').innerHTML = [['Upload hari ini', g.today, esc(ME.nama) + ' · ' + esc(ME.unit)], ['Upload bulan ini', g.month, ''], ['Total tim hari ini', g.team, 'semua petugas']].map(k => `<div class="kpi"><small>${k[0]}</small><b>${k[1]}</b><em>${k[2]}</em></div>`).join('');
   $('meChart').innerHTML = gBars(g.daily, ['c'], ['#d4a937'], ['Upload saya']);
   $('meLog').innerHTML = logTable(g.log, false);
+  renderTeam(D.gmbTeam || U);
 }
 // Antrian upload: CS bisa langsung melayani customer berikutnya, foto dikirim di belakang
 const saveQ = () => { if (ME) LS.set('q_' + ME.u, JSON.stringify(Q)); };
@@ -624,24 +632,24 @@ async function send(x) {
 window.addEventListener('beforeunload', e => { if (Q.some(x => x.s === 'kirim')) e.preventDefault(); });
 
 // ===== Visit Sales Manager =====
-const VJ = ['Visit Prospek', 'Open Table', 'Pameran', 'Approach Lainnya'], VS = ['Baru', 'Follow Up', 'Deal', 'Tidak Lanjut'];
-const VC = {'Visit Prospek': '#4a78c8', 'Open Table': '#c79a2a', 'Pameran': '#1f9d55', 'Approach Lainnya': '#8e6fd1'}, VSC = {'Baru': '#4a78c8', 'Follow Up': '#d9733a', 'Deal': '#1f9d55', 'Tidak Lanjut': '#888'};
+const VJ = ['Visit Prospek', 'Open Table', 'Pameran', 'Korporat', 'Approach Lainnya'], VS = ['Baru', 'Follow Up', 'Deal', 'Tidak Lanjut'];
+const VC = {'Visit Prospek': '#4a78c8', 'Open Table': '#c79a2a', 'Pameran': '#1f9d55', 'Korporat': '#0f2147', 'Approach Lainnya': '#8e6fd1'}, VSC = {'Baru': '#4a78c8', 'Follow Up': '#d9733a', 'Deal': '#1f9d55', 'Tidak Lanjut': '#888'};
 let vf = 'Semua';
 const okId = id => /^[\w-]+$/.test(id || '');
 function visCompact() {
   const L = (D.visits || []).slice(0, 4);
-  return L.length ? L.map(v => `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>${esc(v.nama)}</b><br><small style="color:var(--m)">${fmtD(v.d)} · ${esc(v.jenis)}</small><br><span class="tg" style="background:${VSC[v.status] || '#888'}">${esc(v.status)}</span></div>`).join('') : '<div class="kv">Belum ada visit. Catat di menu Visit Sales Manager.</div>';
+  return L.length ? L.map(v => `<div style="padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer" onclick="visDet('${esc(v.id)}')"><b>${esc(v.nama)}</b><br><small style="color:var(--m)">${fmtD(v.d)} · ${esc(v.jenis)}</small><br><span class="tg" style="background:${VSC[v.status] || '#888'}">${esc(v.status)}</span></div>`).join('') : '<div class="kv">Belum ada visit. Catat di menu Visit Sales Manager.</div>';
 }
 function renderVisit() {
   const A = D.visits || [], mo = (D.meta.date || today()).slice(0, 7), q = ($('vq').value || '').toLowerCase(), M = A.filter(v => v.d.slice(0, 7) === mo);
   $('vsSum').innerHTML = [['Visit bulan ini', M.length, 'semua jenis']].concat(VJ.map(j => [j, M.filter(v => v.jenis === j).length, 'bulan ini']), [['Perlu Follow Up', A.filter(v => v.status === 'Follow Up').length, 'semua waktu']]).map(k => `<div class="kpi"><small>${k[0]}</small><b>${k[1]}</b><em>${k[2]}</em></div>`).join('');
   $('vsTabs').innerHTML = ['Semua'].concat(VJ).map(j => `<button class="${j === vf ? 'on' : ''}" onclick="vf='${j}';renderVisit()">${j}</button>`).join('');
   const L = A.filter(v => (vf === 'Semua' || v.jenis === vf) && (v.nama + ' ' + v.lokasi + ' ' + v.pic + ' ' + v.hasil + ' ' + v.tl).toLowerCase().includes(q)).slice(0, 60);
-  $('vsList').innerHTML = L.map(v => `<div class="vc"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:14px">${esc(v.nama)}</b><button class="ib ed" onclick="editVisit('${esc(v.id)}')">✎</button></div>
+  $('vsList').innerHTML = L.map(v => `<div class="vc" style="cursor:pointer" onclick="visDet('${esc(v.id)}')"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:14px">${esc(v.nama)}</b><button class="ib ed" onclick="event.stopPropagation();editVisit('${esc(v.id)}')">✎</button></div>
     <span class="tg" style="background:${VC[v.jenis] || '#888'}">${esc(v.jenis)}</span> <span class="tg" style="background:${VSC[v.status] || '#888'}">${esc(v.status)}</span>
     <div style="color:var(--m);font-size:12px;margin-top:4px">${fmtD(v.d)}${v.lokasi ? ' · ' + esc(v.lokasi) : ''}${v.pic ? ' · PIC: ' + esc(v.pic) : ''}</div>
     ${v.hasil ? `<div style="margin-top:6px">${esc(v.hasil)}</div>` : ''}${v.tl ? `<div style="margin-top:4px"><b>Tindak lanjut:</b> ${esc(v.tl)}</div>` : ''}
-    ${v.foto.length ? `<div class="ph">${v.foto.filter(okId).map(id => `<a href="${fview(id)}" target="_blank" rel="noopener"><img loading="lazy" src="${thumb(id)}" alt="foto visit"></a>`).join('')}</div>` : ''}</div>`).join('') || '<div class="kv">Belum ada data. Klik "+ Catat Visit".</div>';
+    ${v.foto.length ? `<div class="ph">${v.foto.filter(okId).map((id, i) => eye(id, 'Foto ' + (i + 1))).join(' ')}</div>` : ''}</div>`).join('') || '<div class="kv">Belum ada data. Klik "+ Catat Visit".</div>';
 }
 function editVisit(id) {
   const v = (D.visits || []).find(x => x.id === id), v0 = v ? Object.assign({}, v, {_ph: v.foto}) : {d: today(), jenis: VJ[0], status: VS[0], _ph: []};
@@ -663,6 +671,7 @@ function pbCard(p, btn) {
     <span class="tg" style="background:${PBC[p.pri]}">Prioritas ${esc(p.pri)}</span> <span class="tg" style="background:${PBSC[p.st]}">${esc(p.st)}</span> <span class="tg" style="background:#6a7893">${esc(p.kat || 'Lainnya')}</span>
     <div style="color:var(--m);font-size:12px;margin-top:4px">${fmtD(p.d)} ${esc(p.j)} · dicatat ${esc(p.by)} · ${pbAge(p)}</div>
     ${p.detail ? `<div style="margin-top:6px;white-space:pre-wrap">${esc(p.detail)}</div>` : ''}
+    ${p.target ? `<div style="margin-top:4px"><b>Target:</b> ${fmtD(p.target)}${p.st !== 'Selesai' && p.target < today() ? ' <span class="tg" style="background:#d93636">Lewat target</span>' : ''}</div>` : ''}
     <div style="margin-top:4px"><b>Dieskalasikan ke:</b> ${esc(p.esk || '-')}</div>
     ${p.solusi ? `<div class="insight" style="margin-top:6px"><b>Solusi / penyelesaian:</b> ${esc(p.solusi)}${p.done ? ' <small>(' + fmtD(p.done) + ')</small>' : ''}</div>` : ''}</div>`;
 }
@@ -688,13 +697,14 @@ function editProb(id, close) {
   const p = (D.problems || []).find(x => x.id === id), adm = ME.role === 'admin';
   const v0 = p ? Object.assign({}, p) : {pri: 'Sedang', esk: 'Manager', kat: PB.KAT[0], st: 'Open'};
   if (close) v0.st = 'Selesai';
-  const F = [{k: 'judul', l: 'Judul masalah / catatan', req: 1, full: 1}, {k: 'detail', l: 'Detail (apa yang terjadi, di mana, sejak kapan)', t: 'area', full: 1}, {k: 'kat', l: 'Kategori', t: 'select', o: PB.KAT}, {k: 'pri', l: 'Prioritas', t: 'select', o: PB.PRI}, {k: 'esk', l: 'Dieskalasikan ke', t: 'select', o: PB.ESK, full: 1}];
+  const F = [{k: 'judul', l: 'Judul masalah / catatan', req: 1, full: 1}, {k: 'detail', l: 'Detail (apa yang terjadi, di mana, sejak kapan)', t: 'area', full: 1}, {k: 'kat', l: 'Kategori', t: 'select', o: PB.KAT}, {k: 'pri', l: 'Prioritas', t: 'select', o: PB.PRI}, {k: 'esk', l: 'Dieskalasikan ke', t: 'select', o: PB.ESK}, {k: 'target', l: 'Target penyelesaian / pelaksanaan', t: 'date'}];
   if (adm) F.push({k: 'st', l: 'Status', t: 'select', o: PB.ST}, {k: 'solusi', l: 'Solusi / catatan penyelesaian (wajib diisi saat Selesai)', t: 'area', full: 1});
   const prev = v => v.pri === 'Tinggi' && v.st !== 'Selesai' ? '<div class="insight" style="margin:8px 0">Prioritas tinggi: tampil di dashboard manager sampai ditutup.</div>' : '';
   openForm(p ? 'Ubah catatan' : 'Catat masalah / catatan', F, v0, v => {
     if (adm && v.st === 'Selesai' && !v.solusi) throw 'Isi solusi / catatan penyelesaian untuk menutup';
-    return post({action: 'prob', row: {ID: p ? p.id : '', Judul: v.judul, Detail: v.detail, Kategori: v.kat, Prioritas: v.pri, 'Eskalasi Ke': v.esk, Status: v.st, Solusi: v.solusi}});
+    return post({action: 'prob', row: {ID: p ? p.id : '', Judul: v.judul, Detail: v.detail, Kategori: v.kat, Prioritas: v.pri, 'Eskalasi Ke': v.esk, Status: v.st, Solusi: v.solusi, Target: v.target}});
   }, prev, adm && p ? () => post({action: 'hapus', sheet: 'prob', id: p.id}) : null);
+  FM.quick = true;
 }
 function renderDashProb() {
   const hi = (D.problems || []).filter(p => p.st !== 'Selesai' && p.pri === 'Tinggi').sort((a, b) => (a.d + a.j).localeCompare(b.d + b.j));
@@ -808,9 +818,9 @@ function cmpChartHtml(c) {
     if (p > 0) s += `<rect x="${cx - gw - 1}" y="${yv(p)}" width="${gw}" height="${Math.max(p / mx * ph, 1)}" rx="2" fill="${col}" opacity=".3"><title>${i + 1} ${BLN[c.m - 1]} ${c.y - 1}: ${nf(p, 1)} g</title></rect>`;
     if (v > 0) s += `<rect x="${cx + 1}" y="${yv(v)}" width="${gw}" height="${Math.max(v / mx * ph, 1)}" rx="2" fill="${col}"><title>${i + 1} ${BLN[c.m - 1]} ${c.y}: ${nf(v, 1)} g</title></rect>`;
     s += `<text x="${cx}" y="${H - 11}" fill="#6a7893" font-size="11" text-anchor="middle">${i + 1}</text>`;
-    s += `<rect x="${cx - bw / 2}" y="${Tp}" width="${bw}" height="${ph + Bt}" fill="transparent" style="cursor:pointer" onclick="cmpDay(${c.y},${c.m},${i + 1})"><title>${i + 1} ${BLN[c.m - 1]} · ${c.y}: ${nf(v || 0, 1)} g · ${c.y - 1}: ${nf(p || 0, 1)} g</title></rect>`;
+    [1, 0].forEach(old => { s += `<rect x="${old ? cx - bw / 2 : cx}" y="${Tp}" width="${bw / 2}" height="${ph + Bt}" fill="transparent" style="cursor:pointer" onclick="cmpDay(${c.y},${c.m},${i + 1},${old})"><title>${i + 1} ${BLN[c.m - 1]} ${c.y - old}: ${nf((old ? p : v) || 0, 1)} g</title></rect>`; });
   }
-  return `<div class="chartwrap"><svg viewBox="0 0 ${W} ${H}">${s}</svg></div><div class="lgd"><span style="color:${col}">■</span> ${BLN[c.m - 1]} ${c.y} &nbsp;<span style="color:${col};opacity:.3">■</span> ${BLN[c.m - 1]} ${c.y - 1} (tahun sebelumnya) · sumbu bawah = tanggal, sumbu kiri = gram emas terjual · <b>klik tanggal untuk detail transaksi</b></div>`;
+  return `<div class="chartwrap"><svg viewBox="0 0 ${W} ${H}">${s}</svg></div><div class="lgd"><span style="color:${col}">■</span> ${BLN[c.m - 1]} ${c.y} &nbsp;<span style="color:${col};opacity:.3">■</span> ${BLN[c.m - 1]} ${c.y - 1} (tahun sebelumnya) · sumbu bawah = tanggal, sumbu kiri = gram emas terjual · <b>klik batang transparan untuk tahun lalu, batang penuh untuk tahun ini</b></div>`;
 }
 function cmpBody(c) {
   const sum = a => a.reduce((t, v) => t + (v || 0), 0), cur = sum(c.cur), prev = sum(c.prev), pTo = sum(c.prev.slice(0, c.lim)), ongoing = c.lim < c.dc, mn = BLN[c.m - 1];
@@ -862,11 +872,16 @@ function openForm(title, fields, vals, save, preview, del, photos) {
 function fmVals() { const o = {}; FM.fields.forEach(f => { const el = document.querySelector('#fmF [name="' + f.k + '"]'); o[f.k] = el ? el.value.trim() : ''; }); return o; }
 function fmPrev() { daysDraw(); $('fmP').innerHTML = FM.preview ? FM.preview(fmVals()) : ''; }
 async function fmSubmit(e) {
-  e.preventDefault(); $('fmM').textContent = 'Menyimpan…';
+  e.preventDefault(); const F = FM; if (F.busy) return false; F.busy = true; $('fmM').textContent = 'Menyimpan…';
   try {
-    const fi = FM.ph ? $('fmFile') : null, files = fi ? [...fi.files].slice(0, 3) : [], ph = await Promise.all(files.map(f => shrink(f)));
-    await FM.save(fmVals(), ph, FM.ph); $('fm').classList.remove('show'); load();
-  } catch (x) { $('fmM').textContent = 'Gagal: ' + x; }
+    const fi = F.ph ? $('fmFile') : null, files = fi ? [...fi.files].slice(0, 3) : [], ph = await Promise.all(files.map(f => shrink(f)));
+    const p = F.save(fmVals(), ph, F.ph);
+    if (F.quick) { $('fm').classList.remove('show'); toast('Menyimpan…'); }
+    await p; if (FM === F) $('fm').classList.remove('show'); if (F.quick) toast('Tersimpan ✔'); load();
+  } catch (x) {
+    F.busy = false;
+    if (FM === F) { $('fm').classList.add('show'); $('fmM').textContent = 'Gagal: ' + x; } else alert('Gagal menyimpan: ' + x);
+  }
   return false;
 }
 async function fmDelete() { if (!confirm('Hapus data ini?')) return; try { await FM.del(); $('fm').classList.remove('show'); load(); } catch (x) { $('fmM').textContent = 'Gagal: ' + x; } }
@@ -888,7 +903,7 @@ function showTx(d, n) {
   const M = {};
   (n ? [n] : Object.keys(day)).forEach(s => (day[s] || []).forEach(r => { const e = M[r[0]]; if (!e) M[r[0]] = r.slice(); else { e[2] += r[2]; e[3] = [...new Set([e[3], r[3]].filter(Boolean))].join(', '); e[4] += '; ' + r[4]; } }));
   const R = Object.values(M).sort((a, b) => b[2] - a[2]), tg = R.reduce((t, r) => t + r[2], 0);
-  $('txB').innerHTML = R.length ? `<small style="color:var(--m)">${R.length} customer · ${nf(tg, 2)} g</small><div class="ovf"><table class="sm"><tr><th>Nama Customer</th><th>Total Gram</th><th>Created By</th><th>Produk Dibeli</th></tr>${R.map(r => `<tr><td style="text-align:left"><b>${esc(r[1]) || '(tanpa nama)'}</b></td><td>${nf(r[2], 2)} g</td><td>${esc(r[3]) || '-'}</td><td style="text-align:left">${esc(r[4]) || '-'}</td></tr>`).join('')}</table></div>` : 'Tidak ada transaksi.';
+  $('txB').innerHTML = R.length ? `<small style="color:var(--m)">${R.length} customer · ${nf(tg, 2)} g</small><div class="ovf"><table class="sm"><tr><th>Nama Customer</th><th>Total Gram</th><th>Created By</th><th>Produk Dibeli</th></tr>${R.map(r => `<tr><td style="text-align:left">${cLink(r[0], r[1], d)}</td><td>${nf(r[2], 2)} g</td><td>${esc(r[3]) || '-'}</td><td style="text-align:left">${esc(r[4]) || '-'}</td></tr>`).join('')}</table></div>` : 'Tidak ada transaksi.';
 }
 // ===== Aktivitas =====
 const ACT_J = ['Open Table', 'Pameran', 'Activity Marketing'], ACT_S = ['Rencana', 'Selesai'];
@@ -952,10 +967,10 @@ function detSet(id, k, v) { DV[id][k] = v; if (k === 'src') DV[id].day = ''; det
 function detAlt(d) { DV.m.dates = [d]; DV.m.src = 'Semua'; detRender('m'); }
 function srcDet(n) { openDet('Detail penjualan emas · bulan berjalan', {dates: D.perf.daily.map(x => x.d), srcs: D.perf.sources, src: n}); }
 function weekDet(a, b) { openDet('Rekap minggu ' + sd(a) + ' – ' + sd(b), {dates: D.perf.daily.map(x => x.d).filter(d => d >= a && d <= b), srcs: D.perf.sources}); }
-function cmpDay(y, m, day) {
+function cmpDay(y, m, day, lalu) {
   const mk = yy => yy + '-' + String(m).padStart(2, '0') + '-' + String(day).padStart(2, '0');
   const alt = [mk(y), mk(y - 1)].filter(d => +d.slice(8) <= new Date(Date.UTC(+d.slice(0, 4), m, 0)).getUTCDate());
-  openDet('Transaksi tanggal ' + day + ' ' + BLN[m - 1], {dates: [alt[0]], alt: alt, srcs: D.perf.sources});
+  openDet('Transaksi tanggal ' + day + ' ' + BLN[m - 1], {dates: [lalu && alt[1] ? alt[1] : alt[0]], alt: alt, srcs: [...new Set(['Butik', 'Exhibition', 'Exhibition 2', 'WEB LM'].concat(D.perf.sources))]});
 }
 function actDet(id) {
   const a = (D.activities || []).find(x => x.id === id); if (!a) return;
@@ -1007,7 +1022,7 @@ async function detRender(id) {
   if (s.dates.length > 1) K.push(['Hari ada penjualan', days], ['Rata-rata / hari', days ? gx(g / days) : '-']);
   h += `<div class="ug">${K.map(k => `<div class="kv">${k[0]}<b>${k[1]}</b></div>`).join('')}</div>`;
   if (!R.length) { el.innerHTML = h + '<div class="kv" style="margin-top:10px">Tidak ada penjualan emas pada periode / sumber ini.</div>'; return; }
-  if (s.srcs.length > 1 && s.src === 'Semua') h += `<div class="lgd">${s.srcs.map(n => `${esc(srcName(n))}: <b>${gx(sum(R.filter(r => r.s === n), 'g'))}</b>`).join(' · ')}</div>`;
+  if (s.srcs.length > 1 && s.src === 'Semua') h += `<div class="lgd">${s.srcs.map(n => `<button class="ib" onclick="detSet('${id}','src','${esc(n)}')">${esc(srcName(n))}: <b>${gx(sum(R.filter(r => r.s === n), 'g'))}</b> ›</button>`).join(' ')}</div>`;
   h += '<div class="dt-h">Gramasi paling laku</div>' + gramTable(R);
   if (s.dates.length > 1) h += '<div class="dt-h">Penjualan harian</div>' + detBars(id, s, R);
   const day = s.dates.length === 1 ? s.dates[0] : s.day;
@@ -1015,12 +1030,12 @@ async function detRender(id) {
     const X = R.filter(r => r.d === day).sort((a, b) => b.g - a.g);
     h += `<div class="dt-h">Rincian ${fmtD(day)} · ${gx(sum(X, 'g'))}</div>`;
     if (s.dates.length > 1) h += gramTable(X);
-    if (full) h += X.length ? `<div class="ovf" style="margin-top:8px"><table class="sm"><tr><th>Customer</th><th>Gram</th><th>Nilai</th><th>Sumber</th><th>Dibuat oleh</th><th>Produk</th><th>WA</th></tr>${X.map(r => `<tr><td><b>${esc(r.n) || '(tanpa nama)'}</b></td><td>${nf(r.g, 2)} g</td><td>${r.v ? fullRp(r.v) : '-'}</td><td>${esc(r.s)}</td><td>${esc(r.cr) || '-'}</td><td style="text-align:left">${esc(r.p) || '-'}</td><td>${waBtn(r)}</td></tr>`).join('')}</table></div>` : '<div class="kv">Tidak ada transaksi.</div>';
+    if (full) h += X.length ? `<div class="ovf" style="margin-top:8px"><table class="sm"><tr><th>Customer</th><th>Gram</th><th>Nilai</th><th>Sumber</th><th>Dibuat oleh</th><th>Produk</th><th>WA</th></tr>${X.map(r => `<tr><td>${cLink(r.k, r.n, r.d)}</td><td>${nf(r.g, 2)} g</td><td>${r.v ? fullRp(r.v) : '-'}</td><td>${esc(r.s)}</td><td>${esc(r.cr) || '-'}</td><td style="text-align:left">${esc(r.p) || '-'}</td><td>${waBtn(r)}</td></tr>`).join('')}</table></div>` : '<div class="kv">Tidak ada transaksi.</div>';
   }
   if (full && s.dates.length > 1) {
     const M = {};
     R.forEach((r, i) => { const e = M[r.k || i] = M[r.k || i] || {k: r.k, n: r.n, g: 0, v: 0, d: new Set()}; e.g += r.g; e.v += r.v; e.d.add(r.d); });
-    h += `<div class="dt-h">Top 10 customer</div><div class="ovf"><table class="sm"><tr><th>#</th><th>Customer</th><th>Gram</th><th>Nilai</th><th>Hari beli</th><th>WA</th></tr>${Object.values(M).sort((a, b) => b.g - a.g).slice(0, 10).map((c, i) => `<tr><td>${i + 1}</td><td style="text-align:left"><b>${esc(c.n) || '(tanpa nama)'}</b></td><td>${nf(c.g, 2)} g</td><td>${c.v ? fullRp(c.v) : '-'}</td><td>${c.d.size}</td><td>${waBtn(c)}</td></tr>`).join('')}</table></div>`;
+    h += `<div class="dt-h">Top 10 customer</div><div class="ovf"><table class="sm"><tr><th>#</th><th>Customer</th><th>Gram</th><th>Nilai</th><th>Hari beli</th><th>WA</th></tr>${Object.values(M).sort((a, b) => b.g - a.g).slice(0, 10).map((c, i) => `<tr><td>${i + 1}</td><td style="text-align:left">${cLink(c.k, c.n, [...c.d].sort()[0])}</td><td>${nf(c.g, 2)} g</td><td>${c.v ? fullRp(c.v) : '-'}</td><td>${c.d.size}</td><td>${waBtn(c)}</td></tr>`).join('')}</table></div>`;
   }
   el.innerHTML = h;
 }
@@ -1237,6 +1252,51 @@ function setApi() { const u = prompt('URL Web App Apps Script (…/exec):', api(
 const VIEWS = {dash: 'Sales Manager — Area Semarang', stok: 'Stock Logam Mulia', target: 'Target Penjualan', review: 'Rating Google (GMB)', visit: 'Visit Sales Manager', aktivitas: 'Aktivitas Open Table & Pameran', prospek: 'Customer & Prospek', problem: 'Problem & Catatan', akun: 'Akun Petugas'};
 const RENDER = {dash: renderDash, stok: renderStock, target: renderTarget, review: renderReview, visit: renderVisit, aktivitas: renderActView, prospek: renderCust, problem: renderProblem, akun: renderAkun};
 function menu(o) { $('sb').classList.toggle('open', !!o); $('ov').classList.toggle('show', !!o); }
+// ===== popup detail: foto, riwayat upload, visit, customer =====
+let tstT;
+function toast(t) { $('tst').textContent = t; $('tst').style.display = 'block'; clearTimeout(tstT); tstT = setTimeout(() => $('tst').style.display = 'none', 2500); }
+const eye = (id, label) => okId(id) && id ? `<button type="button" class="ib" title="Lihat foto" onclick="event.stopPropagation();lihat('${id}')">👁 ${label || ''}</button>` : '-';
+function lihat(id) { $('lbI').src = thumb(id).replace('w300', 'w1600'); $('lbA').href = fview(id); $('lb').classList.add('show'); }
+function openDm(t, h) { $('dmT').textContent = t; $('dmB').innerHTML = h; $('dm').classList.add('show'); }
+const gmbHistAll = () => { const U = D.gmbTeam || D.gmbUp || noU; return U.hist || U.log || []; };
+function riwayat(L) {
+  if (!L.length) return '<div class="kv">Belum ada upload.</div>';
+  return `<div class="ovf"><table class="sm"><tr><th>Waktu</th><th>Diupload oleh</th><th>★</th><th>Customer</th><th>Foto</th></tr>${L.map(x => `<tr><td>${sd(x.d)} ${esc(x.j)}</td><td style="text-align:left"><b>${esc(x.n)}</b> <small>${esc(x.unit)}</small></td><td>${x.b}</td><td>${esc(x.c) || '-'}</td><td>${eye(x.f)}</td></tr>`).join('')}</table></div>`;
+}
+function gmbOrang(u) {
+  const L = gmbHistAll().filter(x => x.u === u), U = D.gmbTeam || D.gmbUp || noU, p = (U.month.by || []).find(x => x.u === u) || {n: u, c: 0};
+  openDm('Riwayat upload · ' + p.n, `<div class="sub">${p.c} upload bulan ini. Terbaru di atas.</div>` + riwayat(L));
+}
+function gmbHari(d) {
+  const L = gmbHistAll().filter(x => x.d === d), by = {};
+  L.forEach(x => { const k = x.n + ' (' + x.unit + ')'; by[k] = (by[k] || 0) + 1; });
+  openDm('Upload ' + fmtD(d), `<div class="sub">${L.length} upload${L.length ? ': ' + esc(Object.keys(by).map(k => k + ' ' + by[k]).join(', ')) : ''}</div>` + riwayat(L));
+}
+function visDet(id) {
+  const v = (D.visits || []).find(x => x.id === id); if (!v) return;
+  const row = (a, b) => b ? `<tr><td style="text-align:left">${a}</td><td style="text-align:left;white-space:pre-wrap">${esc(b)}</td></tr>` : '';
+  openDm(v.nama, `<table class="sm">${row('Tanggal', fmtD(v.d))}${row('Kategori prospek', v.jenis)}${row('Status', v.status)}${row('Lokasi', v.lokasi)}${row('PIC / kontak', v.pic)}${row('Hasil', v.hasil)}${row('Tindak lanjut', v.tl)}</table><div style="margin-top:10px">${v.foto.filter(okId).map((f, i) => eye(f, 'Foto ' + (i + 1))).join(' ') || 'Tidak ada foto.'}</div>`);
+}
+const cLink = (k, n, d) => FULL() && k && !/^i/.test(k) ? `<button class="ib" onclick="custSum('${esc(k)}','${d || ''}')"><b>${esc(n) || '(tanpa nama)'}</b> ›</button>` : `<b>${esc(n) || '(tanpa nama)'}</b>`;
+let csK = '';
+async function custSum(k, ref) {
+  csK = k; openDm('Ringkasan pembelian', '<div class="kv">Memuat…</div>');
+  let R; try { R = (await get('&a=hist&k=' + encodeURIComponent(k))).rows || []; } catch (x) { if (csK === k) $('dmB').innerHTML = '<div class="insight">Gagal memuat: ' + esc(x) + '</div>'; return; }
+  if (csK !== k) return;
+  if (!R.length) { $('dmB').innerHTML = '<div class="kv">Riwayat tidak ditemukan.</div>'; return; }
+  const g = R.reduce((t, r) => t + r[4], 0), v = R.reduce((t, r) => t + r[5], 0), trx = new Set(R.map((r, i) => r[7] || i)).size, U = {};
+  R.forEach(r => { if (r[2]) U[r[2]] = (U[r[2]] || 0) + (r[3] || 1); });
+  const c = ((CU || {}).list || []).find(x => x.k === k) || custFind(k); if (c) $('dmT').textContent = c.n;
+  const K = [['Transaksi pertama', fmtD(R[R.length - 1][0])], ['Transaksi terakhir', fmtD(R[0][0])], ['Total gram emas', gx(g)], ['Total nilai', v ? fullRp(v) : '-'], ['Jumlah transaksi', trx]];
+  const P = ref ? R.filter(r => r[0] < ref) : [], nP = new Set(P.map((r, i) => r[7] || i)).size;
+  const info = !ref ? '' : `<div class="insight" style="margin-bottom:10px">${P.length ? `<b>Sudah pernah transaksi</b> sebelum ${fmtD(ref)}: ${nP} transaksi, pertama ${fmtD(P[P.length - 1][0])}, terakhir sebelumnya ${fmtD(P[0][0])} di ${esc(srcName(P[0][6]))}.` : `<b>Customer baru</b>: belum ada transaksi emas sebelum ${fmtD(ref)}.`}</div>`;
+  const Lk = {}; R.forEach((r, i) => { const e = Lk[r[6]] = Lk[r[6]] || {t: new Set(), g: 0, a: r[0], b: r[0]}; e.t.add(r[7] || i); e.g += r[4]; e.a = r[0]; });
+  const lok = `<div class="dt-h">Lokasi pembelian</div><div class="ovf"><table class="sm"><tr><th>Lokasi</th><th>Transaksi</th><th>Gram</th><th>Pertama</th><th>Terakhir</th></tr>${Object.keys(Lk).map(n => `<tr><td style="text-align:left"><b>${esc(srcName(n))}</b></td><td>${Lk[n].t.size}</td><td>${nf(Lk[n].g, 2)} g</td><td>${fmtD(Lk[n].a)}</td><td>${fmtD(Lk[n].b)}</td></tr>`).join('')}</table></div>`;
+  $('dmB').innerHTML = info + `<div class="ug">${K.map(x => `<div class="kv">${x[0]}<b>${x[1]}</b></div>`).join('')}</div>
+  ${lok}
+  <div class="dt-h">Gramasi yang dibeli</div><div>${Object.keys(U).sort((a, b) => a - b).map(u => `<span class="tg" style="background:#6a7893">${gm(+u)} × ${U[u]}</span>`).join(' ') || '-'}</div>
+  <div class="dt-h">Riwayat pembelian</div><div class="ovf"><table class="sm"><tr><th>Tanggal</th><th>Produk</th><th>Qty</th><th>Gram</th><th>Nilai</th><th>Lokasi</th></tr>${R.map(r => `<tr><td>${fmtD(r[0])}</td><td style="text-align:left">${esc(r[1]) || '-'}</td><td>${r[3] || '-'}</td><td>${nf(r[4], 2)} g</td><td>${r[5] ? fullRp(r[5]) : '-'}</td><td>${esc(srcName(r[6]))}</td></tr>`).join('')}</table></div>`;
+}
 function route() {
   let v = (location.hash || '').slice(1);
   const ok = (ME && ALLOW[ME.role]) || ['dash'];
