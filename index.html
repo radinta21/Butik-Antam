@@ -152,6 +152,7 @@ input,select,textarea{font-family:inherit}
   <div class="tools">
     <label class="pill">📅 <span id="dl">Hari Ini</span> ▾<input type="date" id="dt"></label>
     <button class="pill" id="hg" onclick="setHarga()">Harga LM/gr: -</button>
+    <button class="btn" onclick="location.hash='me'">📷 Upload Rating</button>
     <button class="btn onlyro" onclick="editVisit()">+ Catat Visit</button>
     <button class="btn" onclick="dlCsv()">⬇ Unduh Laporan</button>
   </div>
@@ -286,9 +287,10 @@ let D = null;
 
 // ===== API, login & pemuatan data (tampil instan dari cache lokal, lalu diperbarui) =====
 const FULL = () => !!ME && (ME.role === 'admin' || ME.role === 'asm');
-const ALLOW = {admin: ['dash','stok','target','review','visit','aktivitas','prospek','akun'], asm: ['dash','stok','target','review','aktivitas','prospek','me'], cs: ['me','stok','target'], loket: ['me','stok'], security: ['me','stok']};
+const ALLOW = {admin: ['dash','stok','target','review','visit','aktivitas','prospek','akun','me'], asm: ['dash','stok','target','review','aktivitas','prospek','me'], cs: ['me','stok','target'], loket: ['me','stok'], security: ['me','stok']};
 let Q = [], upT;
-let ME = null, TXC = {}, CMC = {}, CMP = {u: false}, LD = '', cur = 'dash';
+let TXM = {}, lkS = '', exS = '';
+let ME = null, CMC = {}, CMP = {u: false}, LD = '', cur = 'dash';
 async function call(url, opt) {
   const r = await (await fetch(url, opt)).json();
   if (r.error === 'login') { logout(); throw 'Sesi berakhir, silakan login lagi'; }
@@ -310,7 +312,7 @@ async function doLogin(e) {
   return false;
 }
 function logout() {
-  LS.del('tk'); LS.del('me'); LS.del('dc'); ME = null; D = null; LD = ''; CU = null; TXC = {}; CMC = {}; CMP = {u: false}; Q = [];
+  LS.del('tk'); LS.del('me'); LS.del('dc'); ME = null; D = null; LD = ''; CU = null; CMC = {}; CMP = {u: false}; Q = [];
   ['fm','txm','cp'].forEach(i => $(i).classList.remove('show'));
   document.body.classList.remove('staff'); $('lg').style.display = 'grid'; $('lgM').textContent = ''; $('lgP').value = '';
 }
@@ -357,8 +359,8 @@ async function load(fresh) {
   if (!D && !st) $('dKpi').innerHTML = '<div class="kv" style="grid-column:1/-1">Memuat data dashboard…</div>';
   $('live').className = 'live demo'; $('live').textContent = '● Memuat…';
   try {
-    D = await get('&date=' + d + (fresh ? '&fresh=1' : '')); LD = d; TXC = {}; CMC = {}; if (fresh) CU = null;
-    if (FULL()) txGet(d.slice(0, 7)).catch(() => {}); // rincian disiapkan di belakang agar klik grafik instan
+    D = await get('&date=' + d + (fresh ? '&fresh=1' : '')); LD = d; CMC = {}; TXM = {}; if (fresh) CU = null;
+    if (FULL() && (!CU || CU.date !== D.meta.date || fresh)) loadCU(); // daftar customer disiapkan di belakang
     LS.set('dc', JSON.stringify({u: ME.u, d: d, r: D}));
     $('live').className = 'live'; $('live').textContent = '● Live'; $('demo').style.display = 'none';
   } catch (x) {
@@ -571,7 +573,9 @@ async function delGmb(id) { if (!confirm('Hapus upload ini?')) return; try { awa
 // ===== tampilan petugas (CS / Loket / Security) =====
 function renderMe() {
   drawQ();
-  const g = D.gmbMe; if (!g) return;
+  const U = D.gmbUp || noU, mine = a => ((a.by || []).find(x => x.u === ME.u) || {c: 0}).c;
+  const g = D.gmbMe || {today: mine(U.today), month: mine(U.month), team: U.today.c, daily: U.daily.slice(-7).map(x => ({d: x.d, c: (x.u || {})[ME.u] || 0})), log: U.log.filter(x => x.u === ME.u)};
+  if (!D.gmbHist) return;
   const c = gmbCalc();
   $('meRating').innerHTML = `<div class="kv" style="margin-bottom:10px">Rating Google Maps<b>${dec(c.r)} ★</b><small>${c.N.toLocaleString('id-ID')} ulasan · ${fmtD(c.cur.d)}${c.r >= 4.9 ? '' : ' · ke 4,9 butuh ±' + c.nC.toLocaleString('id-ID') + ' ulasan ★5'}</small></div>`;
   $('meK').innerHTML = [['Upload hari ini', g.today, esc(ME.nama) + ' · ' + esc(ME.unit)], ['Upload bulan ini', g.month, ''], ['Total tim hari ini', g.team, 'semua petugas']].map(k => `<div class="kpi"><small>${k[0]}</small><b>${k[1]}</b><em>${k[2]}</em></div>`).join('');
@@ -663,7 +667,7 @@ function custFind(k) { const C = D.cust || {}; return [].concat(C.m || [], C.y |
 function custRows(L, lap) {
   if (!L || !L.length) return '<div class="kv">Belum ada data.</div>';
   return L.map((c, i) => { const hp = hpOf(c);
-    return `<div class="cr" onclick="custTap('${esc(c.k)}')" title="${hp ? 'Klik untuk kirim WhatsApp' : 'Klik untuk mengisi nomor telepon'}"><span class="rk">${i + 1}</span><div class="ci"><b>${esc(c.n)}</b><small>NIK •••• ${esc(c.nk)} · terakhir ${fmtD(c.last)}${lap ? ' (' + daysAgo(c.last) + ' hari lalu)' : ''}</small></div><div class="cg"><b>${gx(c.g)}</b><small>${lap ? 'total emas' : (c.v > 1e5 ? fullRp(c.v) : '')}</small></div>${hp ? `<span class="hpb ok">💬 WA</span><button class="ib ed" title="Ubah nomor" onclick="event.stopPropagation();editHp('${esc(c.k)}')">✎</button>` : '<span class="hpb">＋ No HP</span>'}</div>`;
+    return `<div class="cr" onclick="custTap('${esc(c.k)}')" title="Klik untuk detail"><span class="rk">${i + 1}</span><div class="ci"><b>${esc(c.n)}</b><small>NIK •••• ${esc(c.nk)} · terakhir ${fmtD(c.last)}${lap ? ' (' + daysAgo(c.last) + ' hari lalu)' : ''}</small></div><div class="cg"><b>${gx(c.g)}</b><small>${lap ? 'total emas' : (c.v > 1e5 ? fullRp(c.v) : '')}</small></div>${hp ? `<span class="hpb ok">💬 WA</span><button class="ib ed" title="Ubah nomor" onclick="event.stopPropagation();editHp('${esc(c.k)}')">✎</button>` : '<span class="hpb">＋ No HP</span>'}</div>`;
   }).join('');
 }
 function renderDashCust() {
@@ -674,7 +678,7 @@ function renderDashCust() {
   if (!C.hasNik) { ['dTopM', 'dTopY', 'dLapsed'].forEach(i => $(i).innerHTML = noNik); $('dLapSub').textContent = ''; return; }
   $('dTopM').innerHTML = custRows(C.m); $('dTopY').innerHTML = custRows(C.y);
   $('dLapSub').textContent = C.nLapsed + ' pelanggan emas tanpa transaksi sejak ' + fmtD(C.cut) + ' · urut total gram terbesar';
-  $('dLapsed').innerHTML = `<div class="clist">${custRows(C.lapsed, true)}</div><div class="sub" style="margin:8px 0 0">Klik nama: bila nomor sudah ada langsung buka WhatsApp, bila belum akan diminta mengisi nomor telepon.</div>`;
+  $('dLapsed').innerHTML = `<div class="clist">${custRows(C.lapsed, true)}</div><div class="sub" style="margin:8px 0 0">Klik nama untuk detail, nomor telepon, dan WhatsApp.</div>`;
 }
 function waCust(c) {
   const hp = D.hargaPair, sapa = c.n && !/^NIK/.test(c.n) ? 'Bapak/Ibu ' + c.n : 'Bapak/Ibu';
@@ -687,10 +691,16 @@ function waCust(c) {
   m += c.lp ? 'Sudah cukup lama kami belum berjumpa. Kami tunggu kunjungan Bapak/Ibu kembali di butik kami. Terima kasih 🙏' : 'Silakan hubungi kami bila membutuhkan informasi lebih lanjut. Terima kasih 🙏';
   return m;
 }
-function custTap(k) {
-  const c = custFind(k); if (!c) return; const hp = hpOf(c);
-  if (!hp) return editHp(k);
-  window.open('https://wa.me/' + waNum(hp) + '?text=' + encodeURIComponent(waCust(c)), '_blank', 'noopener');
+async function custTap(k) {
+  const b = custFind(k); if (!b) return; cvCur = k; cuLocal();
+  const has = () => CU && (CU.list || []).some(x => x.k === k);
+  $('txm').classList.add('show');
+  if (has()) { cvDraw(); if (CU.date !== D.meta.date) loadCU(); return; }
+  $('txT').textContent = b.n;
+  $('txB').innerHTML = `<div class="kv">NIK •••• ${esc(b.nk)} · total ${gx(b.g)} · terakhir ${fmtD(b.last)}</div><div class="sub">Memuat detail…</div>`;
+  await loadCU();
+  if (cvCur !== k || !$('txm').classList.contains('show')) return;
+  if (has()) cvDraw(); else $('txB').innerHTML = `<div class="kv">NIK •••• ${esc(b.nk)} · total ${gx(b.g)} · terakhir ${fmtD(b.last)}</div><button class="btn2" onclick="$('txm').classList.remove('show');editHp('${esc(k)}')">Nomor telepon / WhatsApp</button>`;
 }
 function editHp(k) {
   const c = custFind(k); if (!c) return;
@@ -792,15 +802,15 @@ async function setHarga() {
   if (v === null) return; const n = Number(String(v).replace(/[^\d.]/g, ''));
   try { await post({action: 'harga', harga: n, date: d}); load(); } catch (x) { alert('Gagal: ' + x); }
 }
-const txGet = m => TXC[m] || (TXC[m] = get('&a=txm&m=' + m).then(r => r.tx).catch(e => { delete TXC[m]; throw e; }));
 function showHarga(el, d) {
   const L = D.perf.daily, i = L.findIndex(x => x.d === d), x = L[i], p = i > 0 ? L[i - 1].h : 0, box = el.closest('.chartwrap').parentNode.querySelector('.hpinfo');
   box.style.display = 'block';
   box.innerHTML = `${fmtD(d)}: <b style="font-size:18px">${fullRp(x.h)}/gram</b>${p ? ' · ' + (x.h === p ? 'tetap' : (x.h > p ? '▲ naik ' : '▼ turun ') + fullRp(Math.abs(x.h - p))) + ' dari hari sebelumnya' : ''}${x.hr ? '' : ' (memakai harga input terakhir)'}`;
 }
-async function showTx(d, n) {
-  $('txT').textContent = (n || 'Semua sumber') + ' · ' + fmtD(d); $('txB').textContent = 'Memuat…'; $('txm').classList.add('show');
-  let day; try { day = (await txGet(d.slice(0, 7)))[d] || {}; } catch (x) { $('txB').textContent = 'Gagal memuat: ' + x; return; }
+function showTx(d, n) {
+  $('txT').textContent = (n || 'Semua sumber') + ' · ' + fmtD(d); $('txm').classList.add('show');
+  if (!D.tx) { $('txB').textContent = 'Data sedang diperbarui, klik lagi sebentar.'; return; }
+  const day = D.tx[d] || {};
   const M = {};
   (n ? [n] : Object.keys(day)).forEach(s => (day[s] || []).forEach(r => { const e = M[r[0]]; if (!e) M[r[0]] = r.slice(); else { e[2] += r[2]; e[3] = [...new Set([e[3], r[3]].filter(Boolean))].join(', '); e[4] += '; ' + r[4]; } }));
   const R = Object.values(M).sort((a, b) => b[2] - a[2]), tg = R.reduce((t, r) => t + r[2], 0);
@@ -881,7 +891,7 @@ function editCust(id) {
 
 
 // ===== Customer (sudah bertransaksi, digabung per NIK) + VIP Lama / VIP Baru =====
-let cvTab = 'cust', cvF = 'Semua', cvQ = '', cvN = 100, CU = null, CUL = false, cvCur = '';
+let cvTab = 'cust', cvF = 'Semua', cvQ = '', cvN = 100, CU = null, CUP = null, cvCur = '';
 const hpOfK = k => (D.hpMap && D.hpMap[k]) || '';
 const vipTag = p => p === 'lama' ? '<span class="tg" style="background:#c79a2a">VIP Lama</span>' : p === 'baru' ? '<span class="tg" style="background:#1f9d55">VIP Baru</span>' : '';
 const cwa = c => ({n: c.n, lp: !!(CU && c.l < CU.cut)});
@@ -890,15 +900,18 @@ function renderCust() {
   $('cvBox').style.display = cvTab === 'cust' ? '' : 'none'; $('pvBox').style.display = cvTab === 'pros' ? '' : 'none';
   if (cvTab === 'cust') renderCustomers(); else renderPros();
 }
-async function loadCU() {
-  if (CUL) return; CUL = true; const d = D.meta.date;
-  try { const r = await get('&a=cust&date=' + d); r.ts = Date.now(); CU = r; } catch (x) { CU = {err: String(x), list: [], date: d, ts: Date.now()}; }
-  CUL = false; if (cur === 'prospek' && cvTab === 'cust') renderCustomers();
+function loadCU() {
+  if (CUP) return CUP; const d = D.meta.date, u = ME.u;
+  return CUP = get('&a=cust&date=' + d).then(r => { if (!ME || ME.u !== u) return; r.ts = Date.now(); CU = r; LS.set('cu', JSON.stringify({u: u, r: r})); })
+    .catch(x => { if (!CU || CU.date !== d) CU = {err: String(x), list: [], date: d, ts: Date.now()}; })
+    .then(() => { CUP = null; if (cur === 'prospek' && cvTab === 'cust') renderCustomers(); });
 }
+function cuLocal() { if (CU) return; try { const c = JSON.parse(LS.get('cu') || 'null'); if (c && c.u === ME.u) { CU = c.r; CU.ts = 0; } } catch (e) {} }
 function renderCustomers() {
   if (!D) return;
-  if ((!CU || CU.date !== D.meta.date || Date.now() - CU.ts > 3e5) && !CUL) loadCU();
-  if (!CU || CU.date !== D.meta.date) { $('cvKpi').innerHTML = ''; $('cvDef').textContent = ''; $('cvList').innerHTML = '<div class="kv">Memuat daftar customer…</div>'; return; }
+  cuLocal();
+  if (!CU || CU.date !== D.meta.date || Date.now() - CU.ts > 3e5) loadCU();
+  if (!CU) { $('cvKpi').innerHTML = ''; $('cvDef').textContent = ''; $('cvList').innerHTML = '<div class="kv">Memuat daftar customer…</div>'; return; }
   if (CU.err) { $('cvKpi').innerHTML = ''; $('cvList').innerHTML = `<div class="insight">Gagal memuat: ${esc(CU.err)} <button class="ib" onclick="CU=null;renderCustomers()">Coba lagi</button></div>`; return; }
   const C = CU, q = cvQ.toLowerCase();
   $('cvKpi').innerHTML = [['Semua', 'Semua Customer', C.n, 'var(--gold2)'], ['VIP Lama', 'VIP Lama', C.nl, '#c79a2a'], ['VIP Baru', 'VIP Baru', C.nb, '#1f9d55'], ['Potensial', 'Prospect Potensial', C.npp, '#8e6fd1']].map(([f, l, n, c]) => `<div class="kv" style="cursor:pointer;${cvF === f ? 'outline:2px solid var(--gold)' : ''}" onclick="cvF='${f}';cvN=100;renderCustomers()">${l}<b style="color:${c}">${n}</b></div>`).join('');
@@ -908,27 +921,46 @@ function renderCustomers() {
   if (cvF === 'VIP Baru') L = L.slice().sort((a, b) => b.cm - a.cm);
   const tot = L.length, V = L.slice(0, cvN);
   $('cvList').innerHTML = `<table class="sm"><tr><th>#</th><th>Customer Name</th><th>Alamat</th><th>Total Gramasi</th><th>WhatsApp</th></tr>` + (V.map((c, i) => { const hp = hpOfK(c.k);
-    return `<tr style="cursor:pointer" onclick="cvOpen('${esc(c.k)}')"><td>${i + 1}</td><td style="text-align:left"><b>${esc(c.n)}</b> ${vipTag(c.p)}${c.pp ? ' <span class="tg" style="background:#8e6fd1">Prospect Potensial</span>' : ''}<br><small style="color:var(--m)">NIK •••• ${esc(c.nk)}${c.p === 'baru' ? ' · bulan ini ' + nf(c.cm) + ' g' : ''}</small></td><td style="text-align:left">${esc(c.a) || '-'}</td><td><b>${gx(c.g)}</b><br><small style="color:var(--m)">${c.t} transaksi</small></td><td>${hp ? `<a class="ib" style="background:#1f9d55;color:#fff" target="_blank" rel="noopener" onclick="event.stopPropagation()" href="https://wa.me/${waNum(hp)}?text=${encodeURIComponent(waCust(cwa(c)))}">💬 WhatsApp</a>` : '<span class="hpb">＋ No HP</span>'}</td></tr>`; }).join('') || '<tr><td colspan="5">Tidak ada customer yang cocok.</td></tr>') + '</table>' +
+    return `<tr style="cursor:pointer" onclick="cvOpen('${esc(c.k)}')"><td>${i + 1}</td><td style="text-align:left"><b>${esc(c.n)}</b> ${vipTag(c.p)}${c.pp ? ' <span class="tg" style="background:#8e6fd1">Prospect Potensial</span>' : ''}${fuOf(c.k).length ? ' <small>📎 ' + fuOf(c.k).length + ' bukti FU</small>' : ''}<br><small style="color:var(--m)">NIK •••• ${esc(c.nk)}${c.p === 'baru' ? ' · bulan ini ' + nf(c.cm) + ' g' : ''}</small></td><td style="text-align:left">${esc(c.a) || '-'}</td><td><b>${gx(c.g)}</b><br><small style="color:var(--m)">${c.t} transaksi</small></td><td>${hp ? `<a class="ib" style="background:#1f9d55;color:#fff" target="_blank" rel="noopener" onclick="event.stopPropagation()" href="https://wa.me/${waNum(hp)}?text=${encodeURIComponent(waCust(cwa(c)))}">💬 WhatsApp</a>` : '<span class="hpb">＋ No HP</span>'}</td></tr>`; }).join('') || '<tr><td colspan="5">Tidak ada customer yang cocok.</td></tr>') + '</table>' +
     (tot > cvN ? `<div style="text-align:center;margin-top:10px"><button class="ib" onclick="cvN+=100;renderCustomers()">Tampilkan lebih banyak (${cvN} dari ${tot})</button></div>` : `<div class="sub" style="margin-top:8px">${tot} customer</div>`);
+}
+const fuOf = k => (D.fuMap && D.fuMap[k]) || [];
+function fuHtml(c) {
+  const L = fuOf(c.k);
+  if (!(c.p === 'baru' || c.pp || L.length)) return '';
+  return `<div style="margin-top:12px;padding:12px;background:var(--soft);border-radius:12px"><b>Bukti follow up (${L.length})</b>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><select id="fuJ" class="sel"><option>WhatsApp</option><option>Visit</option></select><input id="fuC" class="sel" placeholder="Catatan (opsional)" maxlength="200" style="flex:1;min-width:140px">
+    <button class="btn2" onclick="$('fuCam').click()">📷 Kamera</button><button class="btn2" onclick="$('fuGal').click()">Galeri / screenshot</button>
+    <input id="fuCam" type="file" accept="image/*" capture="environment" hidden onchange="fuUp(this)"><input id="fuGal" type="file" accept="image/*" hidden onchange="fuUp(this)"></div>
+    <small id="fuM"></small>${L.slice().reverse().map(x => `<div style="display:flex;gap:10px;margin-top:8px;align-items:center">${okId(x[2]) ? `<a href="${fview(x[2])}" target="_blank" rel="noopener"><img class="th" loading="lazy" src="${thumb(x[2])}" alt="bukti follow up"></a>` : ''}<small>${fmtD(x[0])} · ${esc(x[1])} · ${esc(x[3])}${x[4] ? '<br>' + esc(x[4]) : ''}</small></div>`).join('')}</div>`;
+}
+async function fuUp(el) {
+  const f = el.files[0], k = cvCur, c = ((CU || {}).list || []).find(x => x.k === k); if (!f || !c) return;
+  const m = $('fuM'); m.textContent = 'Mengunggah…'; el.value = '';
+  try {
+    const r = await post({action: 'fu', cid: 'F' + Date.now() + Math.random().toString(36).slice(2, 8), key: k, nama: c.n, jenis: $('fuJ').value, cat: $('fuC').value.trim(), photo: await shrink(f)});
+    D.fuMap = D.fuMap || {}; (D.fuMap[k] = D.fuMap[k] || []).push(r.fu);
+    if (cvCur === k) { cvDraw(); $('fuM').textContent = 'Tersimpan ✔'; } render();
+  } catch (x) { m.textContent = 'Gagal: ' + x; }
 }
 function cvOpen(k) { cvCur = k; cvDraw(); $('txm').classList.add('show'); }
 function cvDraw() {
   const c = ((CU || {}).list || []).find(x => x.k === cvCur); if (!c) return;
-  const hp = hpOfK(c.k), g = CU.cfg.gram, kv = (a, b) => `<tr><td style="text-align:left">${a}</td><td style="text-align:right"><b>${b}</b></td></tr>`;
+  const hp = hpOfK(c.k) || (custFind(c.k) || {}).hp || '', g = CU.cfg.gram, kv = (a, b) => `<tr><td style="text-align:left">${a}</td><td style="text-align:right"><b>${b}</b></td></tr>`;
   const why = c.p === 'baru' ? `Bulan ini ${nf(c.cm)} g (&gt; ${g} g) dan tidak ada transaksi 6 bulan sebelumnya` : c.p === 'lama' ? `${c.mm} dari 6 bulan terakhir total &gt; ${g} g` : 'Belum memenuhi kriteria VIP';
   const ml = m => new Date(m + '-01T00:00:00').toLocaleDateString('id-ID', {month: 'short', year: '2-digit'}), hi = x => x > g ? 'font-weight:700;color:#0e9f6e' : '';
   $('txT').innerHTML = `${esc(c.n)} ${vipTag(c.p)}`;
   $('txB').innerHTML = `<table>${kv('Alamat', esc(c.a) || '-')}${kv('NIK', '•••• •••• •••• ' + esc(c.nk))}${kv('Total gramasi emas', gx(c.g))}${kv('Total nilai transaksi', c.v > 1e5 ? fullRp(c.v) : '-')}${kv('Jumlah transaksi', c.t)}${kv('Rata-rata gram / transaksi', nf(c.t ? c.g / c.t : 0) + ' g')}${kv('Transaksi pertama', fmtD(c.f))}${kv('Transaksi terakhir', fmtD(c.l) + ' (' + daysAgo(c.l) + ' hari lalu)')}${kv('Gramasi favorit', c.tp.length ? c.tp.map(t => gm(t[0]).replace('.', ',') + ' × ' + t[1]).join(' · ') : '-')}${kv('Status VIP', (c.p ? vipTag(c.p) + ' ' : '') + '<small style="font-weight:400">' + why + '</small>')}</table>
   <div style="margin-top:10px;font-size:13px">Gram emas per bulan (batas VIP ${g} g)</div><div class="ovf"><table class="sm"><tr>${CU.pk.map(m => `<th>${ml(m)}</th>`).join('')}<th>Bulan ini</th></tr><tr>${c.h.map(x => `<td style="${hi(x)}">${nf(x)}</td>`).join('')}<td style="${hi(c.cm)}">${nf(c.cm)}</td></tr></table></div>
   <div style="margin-top:12px;padding:12px;background:var(--soft);border-radius:12px"><div style="font-size:13px;margin-bottom:6px"><b>Nomor telepon / WhatsApp</b></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="cvHp" ${hp && ME.role === 'asm' ? 'readonly' : ''} inputmode="tel" value="${esc(hp)}" placeholder="mis. 0812…" style="flex:1;min-width:160px;padding:10px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--t);font:inherit"><button class="btn2 ${hp ? 'ed' : ''}" onclick="cvSaveHp()">Simpan</button>${hp ? `<a class="btn2" style="text-decoration:none;display:inline-block;background:#128c4a" target="_blank" rel="noopener" href="https://wa.me/${waNum(hp)}?text=${encodeURIComponent(waCust(cwa(c)))}">💬 WhatsApp</a>` : ''}</div>
-    <small id="cvHpM" style="color:var(--m)"></small>${hp ? `<div class="sub" style="white-space:pre-wrap;margin:8px 0 0">${esc(waCust(cwa(c)))}</div>` : '<div class="sub" style="margin:8px 0 0">Isi nomor, lalu tombol WhatsApp muncul dengan pesan terima kasih, perkenalan, permintaan simpan kontak &amp; harga emas hari ini.</div>'}</div>`;
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="cvHp" ${hpOfK(c.k) && ME.role === 'asm' ? 'readonly' : ''} inputmode="tel" value="${esc(hp)}" placeholder="mis. 0812…" style="flex:1;min-width:160px;padding:10px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--t);font:inherit"><button class="btn2 ${hp ? 'ed' : ''}" onclick="cvSaveHp()">Simpan</button>${hp ? `<a class="btn2" style="text-decoration:none;display:inline-block;background:#128c4a" target="_blank" rel="noopener" href="https://wa.me/${waNum(hp)}?text=${encodeURIComponent(waCust(cwa(c)))}">💬 WhatsApp</a>` : ''}</div>
+    <small id="cvHpM" style="color:var(--m)"></small>${hp ? `<div class="sub" style="white-space:pre-wrap;margin:8px 0 0">${esc(waCust(cwa(c)))}</div>` : '<div class="sub" style="margin:8px 0 0">Isi nomor, lalu tombol WhatsApp muncul dengan pesan terima kasih, perkenalan, permintaan simpan kontak &amp; harga emas hari ini.</div>'}</div>` + fuHtml(c);
 }
 async function cvSaveHp() {
   const c = ((CU || {}).list || []).find(x => x.k === cvCur), v = $('cvHp').value.trim(), m = $('cvHpM'); if (!c) return;
   if (v.replace(/\D/g, '').length < 8) { m.textContent = 'Nomor telepon tidak valid'; return; }
   m.textContent = 'Menyimpan…';
-  try { await post({action: 'hp', key: c.k, nama: c.n, nik4: c.nk, hp: v}); (D.hpMap = D.hpMap || {})[c.k] = v; cvDraw(); renderCustomers(); } catch (x) { m.textContent = 'Gagal: ' + x; }
+  try { await post({action: 'hp', key: c.k, nama: c.n, nik4: c.nk, hp: v}); (D.hpMap = D.hpMap || {})[c.k] = v; cvDraw(); render(); } catch (x) { m.textContent = 'Gagal: ' + x; }
 }
 
 // ===== ringkasan kategori penjualan =====
