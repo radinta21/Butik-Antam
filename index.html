@@ -367,7 +367,15 @@ async function savePw(e) {
   } catch (x) { m.textContent = x; }
   return false;
 }
+// satu permintaan data pada satu waktu; permintaan yang datang saat memuat digabung jadi satu muat ulang
+let lBusy = false, lAgain = null;
 async function load(fresh) {
+  if (lBusy) { lAgain = lAgain || !!fresh; return; }
+  lBusy = true;
+  try { await load0(fresh); }
+  finally { lBusy = false; if (lAgain !== null) { const f = lAgain; lAgain = null; load(f); } }
+}
+async function load0(fresh) {
   if (!ME) return;
   const st = !FULL(), d = st ? today() : $('dt').value;
   $('dl').textContent = (d === today() ? 'Hari Ini: ' : '') + fmtD(d);
@@ -1311,7 +1319,7 @@ function route() {
 function gsKey(e) { if (e.key === 'Enter') { cvTab = 'cust'; cvF = 'Semua'; cvQ = e.target.value; cvN = 100; $('cvq').value = cvQ; location.hash = 'prospek'; route(); } }
 window.addEventListener('hashchange', route);
 $('dt').value = today(); $('dt').onchange = () => load(); $('live').onclick = () => load(true);
-setInterval(() => { if (ME && !document.hidden) load(); }, 3e5);
+setInterval(() => { if (ME && !document.hidden && !lBusy) load(); }, 3e5);
 if (LS.get('tk')) boot(); else { logout(); try { fetch(api() + '?a=warm', {mode: 'no-cors', keepalive: true}); } catch (e) {} } // saat halaman login terbuka, server dipanaskan agar setelah login data langsung tampil
 </script>
 </body>
