@@ -305,7 +305,7 @@ const nf = (n, d = 1) => (Math.round((n || 0) * 10 ** d) / 10 ** d).toLocaleStri
 const gx = g => g >= 1000 ? (g / 1000).toFixed(2).replace('.', ',') + ' kg' : nf(g, 1) + ' g';
 const gf = g => g >= 1000 ? (g / 1000).toFixed(1).replace('.', ',') + 'kg' : Math.round(g) + 'g';
 const sd = s => new Date(s + 'T00:00:00').toLocaleDateString('id-ID', {day: 'numeric', month: 'short'});
-const SC = {'Butik': '#d4a937', 'Exhibition': '#1f9d55', 'Exhibition 2': '#4a78c8', 'WEB LM': '#8e6fd1', 'Lainnya': '#888'};
+const SC = {'Butik': '#d4a937', 'Exhibition': '#1f9d55', 'Exhibition 2': '#4a78c8', 'WEB LM': '#8e6fd1', 'PH': '#d9733a', 'Lainnya': '#888'};
 let D = null;
 
 
@@ -489,7 +489,7 @@ function gBars(rows, keys, cols, names, klik) {
   return `<div class="chartwrap"><svg viewBox="0 0 ${W} ${H}">${s}</svg></div><div class="lgd">${names.map((n, j) => `<span style="color:${cols[j]}">■</span> ${n}`).join(' &nbsp;')}</div>`;
 }
 function donutHtml() {
-  const C = D.cats, tot = C.reduce((s, c) => s + c.v, 0) || 1, cl = {'Walk-In': '#d4a937', 'WhatsApp/Sales Force': '#f0c64a', 'Open Table': '#c79a2a', 'Pameran': '#1f9d55', 'WEB LM': '#8e6fd1', 'Exhibition': '#1f9d55', 'Exhibition 2': '#4a78c8', 'Lainnya': '#888'};
+  const C = D.cats, tot = C.reduce((s, c) => s + c.v, 0) || 1, cl = {'Walk-In': '#d4a937', 'WhatsApp/Sales Force': '#f0c64a', 'Open Table': '#c79a2a', 'Pameran': '#1f9d55', 'WEB LM': '#8e6fd1', 'Exhibition': '#1f9d55', 'Exhibition 2': '#4a78c8', 'PH': '#d9733a', 'Lainnya': '#888'};
   let a0 = -Math.PI / 2, sv = '';
   const xy = (r, a) => [200 + r * Math.cos(a), 165 + r * Math.sin(a)];
   C.forEach((c, ci) => {
@@ -990,7 +990,7 @@ function weekDet(a, b) { openDet('Rekap minggu ' + sd(a) + ' – ' + sd(b), {dat
 function cmpDay(y, m, day, lalu) {
   const mk = yy => yy + '-' + String(m).padStart(2, '0') + '-' + String(day).padStart(2, '0');
   const alt = [mk(y), mk(y - 1)].filter(d => +d.slice(8) <= new Date(Date.UTC(+d.slice(0, 4), m, 0)).getUTCDate());
-  openDet('Transaksi tanggal ' + day + ' ' + BLN[m - 1], {dates: [lalu && alt[1] ? alt[1] : alt[0]], alt: alt, srcs: [...new Set(['Butik', 'Exhibition', 'Exhibition 2', 'WEB LM'].concat(D.perf.sources))]});
+  openDet('Transaksi tanggal ' + day + ' ' + BLN[m - 1], {dates: [lalu && alt[1] ? alt[1] : alt[0]], alt: alt, srcs: [...new Set(['Butik', 'Exhibition', 'Exhibition 2', 'WEB LM', 'PH'].concat(D.perf.sources))]});
 }
 function actDet(id) {
   const a = (D.activities || []).find(x => x.id === id); if (!a) return;
@@ -1176,16 +1176,16 @@ function renderCustomers() {
   if (!CU) { $('cvKpi').innerHTML = ''; $('cvDef').textContent = ''; $('cvList').innerHTML = '<div class="kv">Memuat daftar customer…</div>'; return; }
   if (CU.err) { $('cvKpi').innerHTML = ''; $('cvList').innerHTML = `<div class="insight">Gagal memuat: ${esc(CU.err)} <button class="ib" onclick="CU=null;renderCustomers()">Coba lagi</button></div>`; return; }
   const C = CU, q = cvQ.toLowerCase();
-  $('cvKpi').innerHTML = [['Semua', 'Semua Customer', C.n, 'var(--gold2)'], ['VIP Lama', 'VIP Lama', C.nl, '#c79a2a'], ['VIP Baru', 'VIP Baru', C.nb, '#1f9d55'], ['Potensial', 'Prospect Potensial', C.npp, '#8e6fd1'], ['Corporate', 'Customer Corporate', C.nc == null ? '-' : C.nc, '#4a78c8']].map(([f, l, n, c]) => `<div class="kv" style="cursor:pointer;${cvF === f ? 'outline:2px solid var(--gold)' : ''}" onclick="cvF='${f}';cvN=100;renderCustomers()">${l}<b style="color:${c}">${n}</b></div>`).join('');
+  $('cvKpi').innerHTML = [['Semua', 'Semua Customer', C.n, 'var(--gold2)'], ['VIP Lama', 'VIP Lama', C.nl, '#c79a2a'], ['VIP Baru', 'VIP Baru', C.nb, '#1f9d55'], ['Potensial', 'Prospect Potensial', C.npp, '#8e6fd1'], ['PH', 'Customer PH', C.nph || 0, '#d9733a'], ['Corporate', 'Customer Corporate', C.nc == null ? '-' : C.nc, '#4a78c8']].map(([f, l, n, c]) => `<div class="kv" style="cursor:pointer;${cvF === f ? 'outline:2px solid var(--gold)' : ''}" onclick="cvF='${f}';cvN=100;renderCustomers()">${l}<b style="color:${c}">${n}</b></div>`).join('');
   $('cvDef').innerHTML = `Customer digabung per <b>NIK</b>; total gramasi = total emas semua transaksi. <b>VIP Lama</b>: dalam 6 bulan penuh sebelum bulan ini minimal ${C.cfg.min} bulan dengan total &gt; ${C.cfg.gram} g. <b>Prospect Potensial</b> juga mencakup pembeli pertama bulan ini ≥ 25 g (di bawah batas VIP). <b>VIP Baru</b>: bulan ini ≥ ${C.cfg.gram} g dan tidak ada transaksi di 6 bulan sebelumnya (${fmtD(C.p0)} – bulan lalu).` + (C.noNik ? ` <span style="color:#b7791f">${C.noNik} baris transaksi tanpa NIK tidak ikut dihitung.</span>` : '') + ' <b>Prospect Potensial</b>: total &gt; 25 g dan tidak ada transaksi lebih dari 6 bulan.';
   if (cvF === 'Corporate') return renderCorp(q);
   if (!C.hasNik) { $('cvList').innerHTML = '<div class="insight">Kolom NIK belum terbaca di tab penjualan, jadi customer belum bisa dikelompokkan. Pastikan ada kolom berjudul “NIK”.</div>'; return; }
-  let L = C.list.filter(c => (cvF === 'Semua' || (cvF === 'VIP Lama' && c.p === 'lama') || (cvF === 'VIP Baru' && c.p === 'baru') || (cvF === 'Potensial' && c.pp)) && cocok(c, q));
+  let L = C.list.filter(c => (cvF === 'Semua' || (cvF === 'VIP Lama' && c.p === 'lama') || (cvF === 'VIP Baru' && c.p === 'baru') || (cvF === 'Potensial' && c.pp) || (cvF === 'PH' && c.ph)) && cocok(c, q));
   if (cvF === 'VIP Baru') L = L.slice().sort((a, b) => b.cm - a.cm);
   if (cvF === 'Semua') L = L.concat((C.corp || []).map(c => Object.assign({corp: 1, nk: ''}, c)).filter(c => cocok(c, q)));
   const tot = L.length, V = L.slice(0, cvN);
   $('cvList').innerHTML = `<table class="sm"><tr><th>#</th><th>Customer Name</th><th>Alamat</th><th>Total Gramasi</th><th>WhatsApp</th></tr>` + (V.map((c, i) => { const hp = hpOfK(c.k);
-    return `<tr style="cursor:pointer" onclick="${c.corp ? 'corpOpen' : 'cvOpen'}('${esc(c.k)}')"><td>${i + 1}</td><td style="text-align:left"><b>${esc(c.n)}</b> ${vipTag(c.p)}${c.pp ? ' <span class="tg" style="background:#8e6fd1">Prospect Potensial</span>' : ''}${fuOf(c.k).length ? ' <small>📎 ' + fuOf(c.k).length + ' bukti FU</small>' : ''}<br><small style="color:var(--m)">${c.corp ? 'Corporate' : c.nk ? 'NIK •••• ' + esc(c.nk) : 'tanpa NIK'}${c.kc ? ' · Kec. ' + esc(c.kc) : ''}${c.p === 'baru' ? ' · bulan ini ' + nf(c.cm) + ' g' : ''}</small></td><td style="text-align:left">${esc(c.a) || '-'}</td><td><b>${gx(c.g)}</b><br><small style="color:var(--m)">${c.t} transaksi</small></td><td>${hp ? `<a class="ib" style="background:#1f9d55;color:#fff" target="_blank" rel="noopener" onclick="event.stopPropagation()" href="https://wa.me/${waNum(hp)}?text=${encodeURIComponent(waCust(cwa(c)))}">💬 WhatsApp</a>` : '<span class="hpb">＋ No HP</span>'}</td></tr>`; }).join('') || '<tr><td colspan="5">Tidak ada customer yang cocok.</td></tr>') + '</table>' +
+    return `<tr style="cursor:pointer" onclick="${c.corp ? 'corpOpen' : 'cvOpen'}('${esc(c.k)}')"><td>${i + 1}</td><td style="text-align:left"><b>${esc(c.n)}</b> ${c.ph ? '<span class="tg" style="background:#d9733a">PH</span> ' : ''}${vipTag(c.p)}${c.pp ? ' <span class="tg" style="background:#8e6fd1">Prospect Potensial</span>' : ''}${fuOf(c.k).length ? ' <small>📎 ' + fuOf(c.k).length + ' bukti FU</small>' : ''}<br><small style="color:var(--m)">${c.corp ? 'Corporate' : c.nk ? 'NIK •••• ' + esc(c.nk) : 'tanpa NIK'}${c.kc ? ' · Kec. ' + esc(c.kc) : ''}${c.p === 'baru' ? ' · bulan ini ' + nf(c.cm) + ' g' : ''}</small></td><td style="text-align:left">${esc(c.a) || '-'}</td><td><b>${gx(c.g)}</b><br><small style="color:var(--m)">${c.t} transaksi</small></td><td>${hp ? `<a class="ib" style="background:#1f9d55;color:#fff" target="_blank" rel="noopener" onclick="event.stopPropagation()" href="https://wa.me/${waNum(hp)}?text=${encodeURIComponent(waCust(cwa(c)))}">💬 WhatsApp</a>` : '<span class="hpb">＋ No HP</span>'}</td></tr>`; }).join('') || '<tr><td colspan="5">Tidak ada customer yang cocok.</td></tr>') + '</table>' +
     (tot > cvN ? `<div style="text-align:center;margin-top:10px"><button class="ib" onclick="cvN+=100;renderCustomers()">Tampilkan lebih banyak (${cvN} dari ${tot})</button></div>` : `<div class="sub" style="margin-top:8px">${tot} customer</div>`);
 }
 const fuOf = k => (D.fuMap && D.fuMap[k]) || [];
@@ -1310,7 +1310,7 @@ function visDet(id) {
   const row = (a, b) => b ? `<tr><td style="text-align:left">${a}</td><td style="text-align:left;white-space:pre-wrap">${esc(b)}</td></tr>` : '';
   openDm(v.nama, `<table class="sm">${row('Tanggal', fmtD(v.d))}${row('Kategori prospek', v.jenis)}${row('Status', v.status)}${row('Lokasi', v.lokasi)}${row('PIC / kontak', v.pic)}${row('Hasil', v.hasil)}${row('Tindak lanjut', v.tl)}</table><div style="margin-top:10px">${v.foto.filter(okId).map((f, i) => eye(f, 'Foto ' + (i + 1))).join(' ') || 'Tidak ada foto.'}</div>`);
 }
-const cLink = (k, n, d) => FULL() && k && !/^i/.test(k) ? `<button class="ib" data-ck="${esc(k)}" onclick="custSum('${esc(k)}','${d || ''}')"><b>${esc(n) || '(tanpa nama)'}</b> ›</button>` : `<b>${esc(n) || '(tanpa nama)'}</b>`;
+const cLink = (k, n, d) => FULL() && k && !/^i:/.test(k) ? `<button class="ib" data-ck="${esc(k)}" onclick="custSum('${esc(k)}','${d || ''}')"><b>${esc(n) || '(tanpa nama)'}</b> ›</button>` : `<b>${esc(n) || '(tanpa nama)'}</b>`;
 let csK = '';
 // riwayat disimpan di perangkat; nama yang tampil diambil sekaligus dalam SATU permintaan
 let CH = {};
