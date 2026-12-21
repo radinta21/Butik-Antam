@@ -172,6 +172,7 @@ body.staff .mgr{display:none!important}body:not(.staff) .stf{display:none!import
       <div class="card"><div class="top"><h3>Penjualan vs Target Emas</h3><a class="more" href="#target">Lihat detail →</a></div><div class="sub" id="dTgSub"></div><div class="rings" id="dRings"></div><div id="dSilverNote"></div></div>
       <div class="card"><div class="top"><h3>Penjualan per Kategori</h3></div><div class="sub">Klik irisan untuk ringkasan</div><div class="donut" id="dDonut"></div></div>
       <div class="card"><div class="top"><div><h3>Penjualan Harian Emas vs Harga Emas</h3><div class="sub">Batang = gram terjual per hari · garis = harga emas LM per gram</div></div><a class="more" href="#target">Lihat detail →</a></div><div id="dChart"></div></div>
+      <div class="card mgr"><h3>Penjualan Bulanan Emas vs Harga Emas</h3><div id="dMon"></div></div>
       <div class="card mgr"><h3>Wilayah Pembeli Terbanyak (Kecamatan &amp; Kabupaten/Kota)</h3><div id="dWil"></div></div>
     </div></section>
     <section class="c5"><div class="col">
@@ -204,6 +205,7 @@ body.staff .mgr{display:none!important}body:not(.staff) .stf{display:none!import
   <div class="grid" id="v-target">
     <section class="c12"><div class="card"><h3>Pencapaian Target Emas</h3><div class="sub" id="tgSub"></div><div class="rings rbig" id="tgRings"></div></div></section>
     <section class="c12"><div class="card"><div class="top"><div><h3>Penjualan Harian Emas vs Harga Emas</h3><div class="sub">Klik titik untuk harga hari itu</div></div></div><div id="tgChart"></div></div></section>
+    <section class="c12"><div class="card mgr"><h3>Penjualan Bulanan Emas vs Harga Emas</h3><div id="tgMon"></div></div></section>
     <section class="c12"><div class="card mgr"><h3>Wilayah Pembeli Terbanyak (Kecamatan &amp; Kabupaten/Kota)</h3><div id="tgWil"></div></div></section>
     <section class="c6"><div class="card"><h3>Per Sumber Penjualan (bulan berjalan)</h3><div class="ovf" id="tgSrc"></div></div></section>
     <section class="c6"><div class="card"><h3>Rekap Mingguan</h3><div class="sub">Target mingguan = target bulanan ÷ hari × jumlah hari dalam minggu itu</div><div class="ovf" id="tgWeek"></div></div></section>
@@ -310,7 +312,7 @@ const nf = (n, d = 1) => (Math.round((n || 0) * 10 ** d) / 10 ** d).toLocaleStri
 const gx = g => g >= 1000 ? (g / 1000).toFixed(2).replace('.', ',') + ' kg' : nf(g, 1) + ' g';
 const gf = g => g >= 1000 ? (g / 1000).toFixed(1).replace('.', ',') + 'kg' : Math.round(g) + 'g';
 const sd = s => new Date(s + 'T00:00:00').toLocaleDateString('id-ID', {day: 'numeric', month: 'short'});
-const SC = {'Butik': '#d4a937', 'Exhibition': '#1f9d55', 'Exhibition 2': '#4a78c8', 'WEB LM': '#8e6fd1', 'PH': '#d9733a', 'Lainnya': '#888'};
+const SC = {'Butik': '#C8A96B', 'Exhibition': '#8FB3A4', 'Exhibition 2': '#93A9C7', 'WEB LM': '#B3A6CC', 'PH': '#D9A58F', 'Lainnya': '#B5B9C2'};
 let D = null;
 
 
@@ -327,7 +329,14 @@ async function call(url, opt) {
   if (r.error) throw r.error;
   return r;
 }
-const get = q => call(api() + '?t=' + encodeURIComponent(LS.get('tk') || '') + q);
+const get0 = q => call(api() + '?t=' + encodeURIComponent(LS.get('tk') || '') + q);
+// otomatis coba lagi bila server sedang menyiapkan data
+async function get(q) {
+  for (let i = 0; ; i++) {
+    try { return await get0(q); }
+    catch (e) { if (!/disiapkan/.test(String(e)) || i >= 7) throw e; await new Promise(r => setTimeout(r, 12000)); }
+  }
+}
 const post = o => call(api(), {method: 'POST', headers: {'Content-Type': 'text/plain'}, body: JSON.stringify(Object.assign({t: LS.get('tk') || ''}, o))});
 const thumb = id => 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w300';
 const fview = id => 'https://drive.google.com/file/d/' + encodeURIComponent(id) + '/view';
@@ -388,10 +397,18 @@ async function load(fresh) {
 }
 let RF = false, RFn = 0;
 async function refreshBg() {
-  if (RF || RFn >= 2) return; RF = true; RFn++;
-  $('live').className = 'live demo'; $('live').textContent = '● Memperbarui data dari spreadsheet…';
-  try { await get('&a=refresh&date=' + LD); } catch (e) {}
-  RF = false; load(false);
+  if (RF) return; RF = true;
+  try {
+    for (let i = 0; i < 10; i++) {
+      $('live').className = 'live demo'; $('live').textContent = '● Memperbarui data dari spreadsheet…';
+      let r = {}; try { r = await get('&a=refresh&date=' + LD); } catch (e) {}
+      if (r.busy) await new Promise(z => setTimeout(z, 15000));
+      await load0(false);
+      if (!D || !D.stale) break;
+      if (D.bi && D.bi.err) { $('live').textContent = '● Pembaruan data gagal: ' + D.bi.err; break; }
+      await new Promise(z => setTimeout(z, 15000));
+    }
+  } finally { RF = false; }
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && ME && !lBusy && Date.now() - (window.lastLoad || 0) > 60000) load(); });
 async function load0(fresh) {
@@ -449,7 +466,7 @@ let CHV = null;
 const chvOn = n => !CHV || CHV.has(n);
 function chvSet(a) { CHV = a ? new Set(a) : null; reChart(); }
 function chvToggle(n) { const all = D.perf.sources; CHV = CHV || new Set(all); CHV.has(n) ? CHV.delete(n) : CHV.add(n); if (!CHV.size || CHV.size === all.length) CHV = CHV.size ? null : new Set([n]); reChart(); }
-function reChart() { if ($('dChart')) $('dChart').innerHTML = chartHtml(false); if ($('tgChart')) $('tgChart').innerHTML = chartHtml(true); }
+function reChart() { if ($('dChart')) $('dChart').innerHTML = chartHtml(false); if ($('tgChart')) $('tgChart').innerHTML = chartHtml(true); renderMon('dMon'); renderMon('tgMon'); }
 function chartHtml(tall) {
   const P = D.perf, DY = P.daily, SRA = P.sources, SR = SRA.filter(chvOn), M = P.month, W = 900, H = tall ? 440 : 380, L = 56, R = 74, Tp = 30, Bt = 34, pw = W - L - R, ph = H - Tp - Bt;
   const tot = x => SR.reduce((t, n) => t + (x.s[n] || 0), 0), pace = M.target ? M.target / M.days : 0;
@@ -458,10 +475,10 @@ function chartHtml(tall) {
   let hmin = 0, hmax = 1;
   if (hasP) { hmin = Math.min(...hs); hmax = Math.max(...hs); const pad = Math.max((hmax - hmin) * .3, hmax * .004); hmin -= pad; hmax += pad; }
   const yv = v => Tp + ph - v / mx * ph, yp = v => Tp + ph - (v - hmin) / (hmax - hmin) * ph, bw = pw / DY.length, gw = Math.min(bw * .66, 40);
-  let s = `<text x="${L}" y="14" fill="#6a7893" font-size="11">Gram terjual</text>` + (hasP ? `<text x="${W - R + 6}" y="14" fill="#0f2147" font-size="11" font-weight="700">Harga LM/gr (juta Rp)</text>` : '');
+  let s = `<text x="${L}" y="14" fill="#6a7893" font-size="11">Gram terjual</text>` + (hasP ? `<text x="${W - R + 6}" y="14" fill="#44506E" font-size="11" font-weight="700">Harga LM/gr (juta Rp)</text>` : '');
   [0, .25, .5, .75, 1].forEach(f => {
     s += `<line x1="${L}" x2="${W - R}" y1="${yv(mx * f)}" y2="${yv(mx * f)}" stroke="#e4e9f1"/><text x="${L - 6}" y="${yv(mx * f) + 4}" fill="#6a7893" font-size="11" text-anchor="end">${gf(mx * f)}</text>`;
-    if (hasP) s += `<text x="${W - R + 6}" y="${yv(mx * f) + 4}" fill="#0f2147" font-size="11">${((hmin + (hmax - hmin) * f) / 1e6).toFixed(2).replace('.', ',')}</text>`;
+    if (hasP) s += `<text x="${W - R + 6}" y="${yv(mx * f) + 4}" fill="#44506E" font-size="11">${((hmin + (hmax - hmin) * f) / 1e6).toFixed(2).replace('.', ',')}</text>`;
   });
   DY.forEach((x, i) => {
     const cx = L + i * bw + bw / 2, t = tot(x); let y0 = Tp + ph;
@@ -473,11 +490,11 @@ function chartHtml(tall) {
     if (DY.length <= 22 && t > 0) s += `<text x="${cx}" y="${y0 - 5}" fill="#14233f" font-size="11" font-weight="600" text-anchor="middle">${gf(t)}</text>`;
     if (DY.length <= 18 || i % 2 === 0) s += `<text x="${cx}" y="${H - 12}" fill="#6a7893" font-size="11" text-anchor="middle">${+x.d.slice(8)}</text>`;
   });
-  if (pace) s += `<line x1="${L}" x2="${W - R}" y1="${yv(pace)}" y2="${yv(pace)}" stroke="#d93636" stroke-width="1.4" stroke-dasharray="6 4" opacity=".8"/><text x="${L + 4}" y="${yv(pace) - 4}" fill="#d93636" font-size="10">kebutuhan rata-rata/hari ${gf(pace)}</text>`;
+  if (pace) s += `<line x1="${L}" x2="${W - R}" y1="${yv(pace)}" y2="${yv(pace)}" stroke="#C98B8B" stroke-width="1.4" stroke-dasharray="6 4" opacity=".8"/><text x="${L + 4}" y="${yv(pace) - 4}" fill="#C98B8B" font-size="10">kebutuhan rata-rata/hari ${gf(pace)}</text>`;
   if (hasP) {
     const pts = DY.map((x, i) => x.h > 0 ? [L + i * bw + bw / 2, yp(x.h), x] : null).filter(Boolean);
-    s += `<path d="${pts.map((p, i) => (i ? 'L' : 'M') + p[0] + ' ' + p[1]).join('')}" fill="none" stroke="#0f2147" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
-    pts.forEach(p => { s += `<circle cx="${p[0]}" cy="${p[1]}" r="${p[2].hr ? 5 : 3}" fill="${p[2].hr ? '#fff' : '#0f2147'}" stroke="#0f2147" stroke-width="2.5"><title>${sd(p[2].d)} · harga ${fullRp(p[2].h)}/gr${p[2].hr ? '' : ' (harga terakhir, belum diinput hari ini)'}</title></circle><circle cx="${p[0]}" cy="${p[1]}" r="13" fill="transparent" style="cursor:pointer" onclick="showHarga(this,'${p[2].d}')"/>`; });
+    s += `<path d="${pts.map((p, i) => (i ? 'L' : 'M') + p[0] + ' ' + p[1]).join('')}" fill="none" stroke="#44506E" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
+    pts.forEach(p => { s += `<circle cx="${p[0]}" cy="${p[1]}" r="${p[2].hr ? 5 : 3}" fill="${p[2].hr ? '#fff' : '#44506E'}" stroke="#44506E" stroke-width="2.5"><title>${sd(p[2].d)} · harga ${fullRp(p[2].h)}/gr${p[2].hr ? '' : ' (harga terakhir, belum diinput hari ini)'}</title></circle><circle cx="${p[0]}" cy="${p[1]}" r="13" fill="transparent" style="cursor:pointer" onclick="showHarga(this,'${p[2].d}')"/>`; });
   }
   // wawasan: hubungan harga vs penjualan
   let ins = '';
@@ -493,7 +510,7 @@ function chartHtml(tall) {
     if (rr !== null) ins += ` Korelasi harga↔gram: <b>${rr.toFixed(2).replace('.', ',')}</b> (${Math.abs(rr) < .3 ? 'hubungan lemah' : rr < 0 ? 'harga turun → gram cenderung naik' : 'harga naik → gram cenderung naik'}).`;
     ins += ' <small style="color:#8a7a3a">Titik putih = harga diinput hari itu; titik penuh = memakai harga input terakhir.</small>';
   }
-  return `<div class="chartwrap"><svg viewBox="0 0 ${W} ${H}">${s}</svg></div><div class="hpinfo insight" style="display:none"></div><div class="chv" style="margin:6px 0;display:flex;gap:6px;flex-wrap:wrap">Tampilkan: ${[['Semua', null], ['PH saja', ['PH']], ['PH + Butik', ['PH', 'Butik']], ['Butik + WEB LM', ['Butik', 'WEB LM']]].map(x => `<button class="ib" onclick="chvSet(${esc(JSON.stringify(x[1]))})">${x[0]}</button>`).join('')}</div><div class="lgd">${SRA.map(n => `<span style="cursor:pointer;opacity:${chvOn(n) ? 1 : .35}" onclick="chvToggle('${n}')" title="Klik untuk tampil / sembunyikan"><span style="color:${SC[n] || '#888'}">■</span> ${n}</span>`).join(' &nbsp;')} &nbsp;<span style="color:#0f2147">●━</span> Harga emas LM/gr &nbsp;<span style="color:#d93636">╌╌</span> kebutuhan rata-rata/hari · klik titik untuk harga${FULL() ? ', klik batang untuk transaksi' : ''}</div><div class="insight">${ins}</div>`;
+  return `<div class="chartwrap"><svg viewBox="0 0 ${W} ${H}">${s}</svg></div><div class="hpinfo insight" style="display:none"></div><div class="chv" style="margin:6px 0;display:flex;gap:6px;flex-wrap:wrap">Tampilkan: ${[['Semua', null], ['PH saja', ['PH']], ['PH + Butik', ['PH', 'Butik']], ['Butik + WEB LM', ['Butik', 'WEB LM']]].map(x => `<button class="ib" onclick="chvSet(${esc(JSON.stringify(x[1]))})">${x[0]}</button>`).join('')}</div><div class="lgd">${SRA.map(n => `<span style="cursor:pointer;opacity:${chvOn(n) ? 1 : .35}" onclick="chvToggle('${n}')" title="Klik untuk tampil / sembunyikan"><span style="color:${SC[n] || '#888'}">■</span> ${n}</span>`).join(' &nbsp;')} &nbsp;<span style="color:#44506E">●━</span> Harga emas LM/gr &nbsp;<span style="color:#C98B8B">╌╌</span> kebutuhan rata-rata/hari · klik titik untuk harga${FULL() ? ', klik batang untuk transaksi' : ''}</div><div class="insight">${ins}</div>`;
 }
 function gBars(rows, keys, cols, names, klik) {
   const W = 900, H = 280, L = 40, Tp = 20, Bt = 30, pw = W - L - 10, ph = H - Tp - Bt, mx = Math.max(1, ...rows.flatMap(r => keys.map(k => r[k] || 0))) * 1.18, bw = pw / Math.max(rows.length, 1), gw = Math.min(bw * .8 / keys.length, 22);
@@ -508,7 +525,7 @@ function gBars(rows, keys, cols, names, klik) {
   return `<div class="chartwrap"><svg viewBox="0 0 ${W} ${H}">${s}</svg></div><div class="lgd">${names.map((n, j) => `<span style="color:${cols[j]}">■</span> ${n}`).join(' &nbsp;')}</div>`;
 }
 function donutHtml() {
-  const C = D.cats, tot = C.reduce((s, c) => s + c.v, 0) || 1, cl = {'Walk-In': '#d4a937', 'WhatsApp/Sales Force': '#f0c64a', 'Open Table': '#c79a2a', 'Pameran': '#1f9d55', 'WEB LM': '#8e6fd1', 'Exhibition': '#1f9d55', 'Exhibition 2': '#4a78c8', 'PH': '#d9733a', 'Lainnya': '#888'};
+  const C = D.cats, tot = C.reduce((s, c) => s + c.v, 0) || 1, cl = {'Walk-In': '#d4a937', 'WhatsApp/Sales Force': '#f0c64a', 'Open Table': '#c79a2a', 'Pameran': '#1f9d55', 'WEB LM': '#B3A6CC', 'Exhibition': '#8FB3A4', 'Exhibition 2': '#93A9C7', 'PH': '#D9A58F', 'Lainnya': '#B5B9C2'};
   let a0 = -Math.PI / 2, sv = '';
   const xy = (r, a) => [200 + r * Math.cos(a), 165 + r * Math.sin(a)];
   C.forEach((c, ci) => {
@@ -544,7 +561,7 @@ function renderDash() {
   $('dSilverNote').innerHTML = dayBar(pr[2]) + `<div class="insight" style="background:#eef1f7;color:#3b4766">🥈 Perak bulan ini (tidak masuk target): <b>${gx(Sv.gram)}</b> · ${full(Sv.rev)}</div>`;
   $('dStock').innerHTML = stockAlertHtml(6);
   $('dChart').innerHTML = chartHtml(false);
-  renderWil('dWil');
+  renderWil('dWil'); renderMon('dMon');
   $('dGmb').innerHTML = gmbCompact();
   $('dVis').innerHTML = visCompact();
   $('dAct').innerHTML = actCompact();
@@ -780,7 +797,7 @@ function renderTarget() {
   $('tgSub').textContent = 'Target butik hanya emas — perak tidak dihitung. Garis merah/pace ideal bulan ini: ' + Math.round(M.dayNow / M.days * 100) + '%';
   $('tgRings').innerHTML = ringCards(true);
   $('tgChart').innerHTML = chartHtml(true);
-  renderWil('tgWil');
+  renderWil('tgWil'); renderMon('tgMon');
   // per sumber
   const tot = x => SR.reduce((t, n) => t + (x.s[n] || 0), 0), all = DY.reduce((t, x) => t + tot(x), 0) || 1;
   $('tgSrc').innerHTML = `<table class="sm"><tr><th>Sumber</th><th>Gram emas</th><th>Porsi</th><th>Hari aktif</th><th>Rata-rata/hari aktif</th></tr>${SR.map(n => { const g = DY.reduce((t, x) => t + (x.s[n] || 0), 0), h = DY.filter(x => (x.s[n] || 0) > 0).length; return `<tr class="clk" onclick="srcDet('${esc(n)}')"><td><span style="color:${SC[n] || '#888'}">■</span> ${esc(n)} ›</td><td>${nf(g)} g</td><td>${Math.round(g / all * 100)}%</td><td>${h}</td><td>${h ? nf(g / h) + ' g' : '-'}</td></tr>`; }).join('')}<tr class="clk" style="font-weight:700" onclick="srcDet('Semua')"><td>Total emas ›</td><td>${nf(all)} g</td><td>100%</td><td></td><td></td></tr></table><div class="sub" style="margin:6px 0 0">Klik sumber untuk detail.</div>`;
@@ -1367,6 +1384,8 @@ let csK = '';
 // riwayat disimpan di perangkat; nama yang tampil diambil sekaligus dalam SATU permintaan
 let CH = {};
 function getHist(keys) {
+  const TH = (D && D.cust && D.cust.hist) || {};
+  keys.forEach(k => { if (!CH[k] && TH[k]) CH[k] = Promise.resolve(TH[k]); });
   const need = keys.filter(k => !CH[k]);
   if (need.length) {
     const p = get('&a=hist&k=' + encodeURIComponent(need.join(',')));
@@ -1481,6 +1500,39 @@ async function renderFc() {
     const ss = Math.ceil(z * sd13 * Math.sqrt(L / 7)), rop = Math.ceil(f * L / 7 + ss), f30 = f * 30 / 7, q = S.filter(x => x.g === g).reduce((a, x) => a + x.q, 0), need = Math.max(0, Math.ceil(f30 + ss - q));
     return `<tr><td><b>${gm(g)}</b></td><td>${tot} pcs</td><td>${Math.ceil(f30)} pcs</td><td><b>${ss}</b></td><td>${rop}</td><td${q <= rop && tot ? ' style="color:#c02f2f;font-weight:700"' : ''}>${q}</td><td><b>${need || '–'}</b></td></tr>`;
   }).join('')}</table><div class="sub">Forecast = 60% rata-rata 4 minggu terakhir + 40% rata-rata 13 minggu. Safety stock = z × simpangan baku mingguan × √(lead time/7). Saran restock = forecast 30 hari + safety stock − stok kini. Stok merah: sudah di bawah titik pesan ulang.</div>` : '<div class="kv">Belum ada data penjualan atau stok.</div>';
+}
+// ===== grafik bulanan: gram per sumber vs harga emas, bandingkan tahun sebelumnya (lebih transparan) =====
+let MO = null, MOY = 0;
+const BLN3 = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+function monYear(y) { MOY = y; renderMon('dMon'); renderMon('tgMon'); }
+async function renderMon(id) {
+  const el = $(id); if (!el || !FULL() || !D || !D.perf) return;
+  try { MO = MO || await get('&a=mon'); if (!MO.m) throw MO.error || 'data tidak valid'; }
+  catch (x) { MO = null; el.innerHTML = `<div class="insight">Gagal memuat: ${esc(String(x))} <button class="btn2" onclick="renderMon('${id}')">Coba lagi</button></div>`; return; }
+  const yrs = [...new Set(Object.keys(MO.m).map(k => +k.slice(0, 4)))].sort(), cy = yrs.indexOf(MOY) >= 0 ? MOY : (yrs.indexOf(+D.meta.date.slice(0, 4)) >= 0 ? +D.meta.date.slice(0, 4) : yrs[yrs.length - 1]), py = cy - 1;
+  const SRA = D.perf.sources, SR = SRA.filter(chvOn), ym = (y, m) => y + '-' + String(m + 1).padStart(2, '0');
+  const tot = (y, m) => SR.reduce((t, s) => t + ((MO.m[ym(y, m)] || {})[s] || 0), 0);
+  const W = 900, H = 300, L = 54, R = 56, T = 24, B = 34, pw = W - L - R, ph = H - T - B, gw = pw / 12, bw = gw * .36;
+  let mx = 1, pmin = 1e12, pmax = 0;
+  for (let m = 0; m < 12; m++) { mx = Math.max(mx, tot(cy, m), tot(py, m)); [cy, py].forEach(y => { const p = MO.p[ym(y, m)]; if (p) { pmin = Math.min(pmin, p); pmax = Math.max(pmax, p); } }); }
+  if (pmax <= pmin) { pmin -= 1; pmax += 1; } const pad = (pmax - pmin) * .15; pmin -= pad; pmax += pad;
+  const Y = v => T + ph - v / mx * ph, YP = p => T + ph - (p - pmin) / (pmax - pmin) * ph, kg = v => v >= 1000 ? nf(v / 1000, 1) + 'kg' : Math.round(v) + 'g';
+  let s = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="Penjualan bulanan emas vs harga emas">`;
+  for (let i = 0; i <= 4; i++) { const v = mx * i / 4, yy = Y(v); s += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="#e4e9f1"/><text x="${L - 6}" y="${yy + 4}" text-anchor="end" font-size="10" fill="#6a7893">${kg(v)}</text>`; const p = pmin + (pmax - pmin) * i / 4; s += `<text x="${W - R + 6}" y="${YP(p) + 4}" font-size="10" fill="#6a7893">${nf(p / 1e6, 2)}jt</text>`; }
+  const bar = (y, m, x0, op) => { let yy = Y(0), out = ''; SR.forEach(sn => { const g = (MO.m[ym(y, m)] || {})[sn] || 0; if (!g) return; const hh = g / mx * ph; yy -= hh; out += `<rect x="${x0}" y="${yy}" width="${bw}" height="${hh}" fill="${SC[sn] || '#B5B9C2'}" opacity="${op}"><title>${BLN3[m]} ${y} · ${esc(sn)}: ${nf(g, 1)} g</title></rect>`; }); return out; };
+  for (let m = 0; m < 12; m++) {
+    const cx = L + gw * m + gw / 2;
+    s += bar(py, m, cx - bw - 1, .3) + bar(cy, m, cx + 1, 1);
+    const t = tot(cy, m); if (t) s += `<text x="${cx + 1 + bw / 2}" y="${Y(t) - 4}" text-anchor="middle" font-size="9" fill="#44506E">${kg(t)}</text>`;
+    s += `<text x="${cx}" y="${H - 12}" text-anchor="middle" font-size="10" fill="#6a7893">${BLN3[m]}</text>`;
+  }
+  const line = (y, op, dash) => { const pts = []; for (let m = 0; m < 12; m++) { const p = MO.p[ym(y, m)]; if (p) pts.push([L + gw * m + gw / 2, YP(p), p, m]); } if (!pts.length) return ''; return `<polyline fill="none" stroke="#44506E" stroke-width="2" opacity="${op}" ${dash ? 'stroke-dasharray="4 4"' : ''} points="${pts.map(p => p[0] + ',' + p[1]).join(' ')}"/>` + pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="3.2" fill="#fff" stroke="#44506E" stroke-width="1.6" opacity="${op}"><title>${BLN3[p[3]]} ${y} · harga rata-rata Rp ${nf(p[2], 0)}/gr</title></circle>`).join(''); };
+  s += line(py, .35, true) + line(cy, 1, false) + '</svg>';
+  const sum = y => [...Array(12).keys()].reduce((t, m) => t + tot(y, m), 0);
+  el.innerHTML = `<div class="sub">Batang = gram terjual per bulan (tahun ${py} transparan di kiri, ${cy} di kanan) · garis = rata-rata harga emas LM per gram</div>
+  <div class="tabs">${yrs.map(y => `<button class="${y === cy ? 'on' : ''}" onclick="monYear(${y})">${y}</button>`).join('')}</div>${s}
+  <div class="lgd">${SRA.map(n => `<span style="cursor:pointer;opacity:${chvOn(n) ? 1 : .35}" onclick="chvToggle('${n}')"><span style="color:${SC[n] || '#B5B9C2'}">■</span> ${esc(n)}</span>`).join(' &nbsp;')} &nbsp; <span style="color:#44506E">●—</span> harga ${cy} &nbsp; <span style="color:#44506E;opacity:.4">●- -</span> harga ${py}</div>
+  <div class="sub">Total ${cy}: <b>${nf(sum(cy) / 1000, 2)} kg</b> · ${py}: ${nf(sum(py) / 1000, 2)} kg${sum(py) ? ' · selisih ' + (sum(cy) >= sum(py) ? '+' : '') + nf((sum(cy) / sum(py) - 1) * 100, 1) + '%' : ''}</div>`;
 }
 function route() {
   let v = (location.hash || '').slice(1);
