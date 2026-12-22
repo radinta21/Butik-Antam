@@ -423,10 +423,10 @@ async function load0(fresh) {
   if (!D && !st) $('dKpi').innerHTML = '<div class="kv" style="grid-column:1/-1">Memuat data dashboard…</div>';
   $('live').className = 'live demo'; $('live').textContent = '● Memuat…';
   try {
-    D = await get('&date=' + d + (fresh ? '&fresh=1' : '')); LD = d; if (D.stale) refreshBg(); else RFn = 0; CMC = {}; TXM = {}; if (fresh) CU = null;
+    D = await get('&date=' + d + (fresh ? '&fresh=1' : '')); LD = d; if (D.stale) refreshBg(); else RFn = 0; window.dupInfo = D.bi && D.bi.dup; CMC = {}; TXM = {}; if (fresh) CU = null;
     if (FULL() && (!CU || CU.date !== D.meta.date || fresh)) loadCU(); // daftar customer disiapkan di belakang
     LS.set('dc', JSON.stringify({u: ME.u, d: d, r: D}));
-    $('live').className = 'live'; $('live').textContent = '● Live'; $('demo').style.display = 'none';
+    $('live').className = 'live'; $('live').textContent = '● Live'; $('live').title = 'Klik untuk muat ulang' + (D.bi && D.bi.dup && D.bi.dup.n ? ' · baris ganda yang diabaikan: ' + D.bi.dup.n + ' (' + D.bi.dup.g + ' g)' : ''); $('demo').style.display = 'none';
   } catch (x) {
     if (!ME) return;
     $('live').className = 'live demo'; $('live').textContent = '● Offline';
@@ -841,13 +841,13 @@ function renderDashCust() {
 }
 function waCust(c) {
   const hp = D.hargaPair, sapa = c.n && !/^NIK/.test(c.n) ? 'Bapak/Ibu ' + c.n : 'Bapak/Ibu';
-  let m = `Halo ${sapa}, terima kasih atas kepercayaan Bapak/Ibu bertransaksi emas di Butik Emas LM ANTAM Semarang 🙏\n\nPerkenalkan, saya Yoga Manager Butik Emas LM ANTAM Semarang. Mohon berkenan menyimpan nomor ini agar Bapak/Ibu mendapat informasi harga dan ketersediaan emas terbaru.\n\n`;
+  let m = `Halo ${sapa}, terima kasih atas kepercayaan Bapak/Ibu bertransaksi emas di Butik Emas LM ANTAM Semarang 🙏\n\nPerkenalkan, kami dari tim Sales Butik Emas LM ANTAM Semarang. Mohon berkenan menyimpan nomor ini agar Bapak/Ibu mendapat informasi harga dan ketersediaan emas terbaru.\n\n`;
   if (hp) {
     m += `Harga emas LM ${hp.d === today() ? 'hari ini' : 'terakhir'} (${sd(hp.d)}): ${fullRp(hp.v)}/gram`;
     if (hp.pv) { const df = hp.v - hp.pv; m += df === 0 ? ` (tidak berubah dibanding ${sd(hp.pd)})` : ` (${df > 0 ? 'naik' : 'turun'} ${fullRp(Math.abs(df))} dibanding ${sd(hp.pd)})`; }
     m += '.\n\n';
   }
-  m += c.lp ? 'Sudah cukup lama kita belum berjumpa. Kami mengharapkan kembali kunjungan Bapak/Ibu di butik kami. Terima kasih 🙏' : 'Jangan sungkan, bila membutuhkan informasi lebih lanjut boleh chat nomor ini. Saya akan membantu dengan senang hati, Terima kasih 🙏';
+  m += c.lp ? 'Sudah cukup lama kami belum berjumpa. Kami tunggu kunjungan Bapak/Ibu kembali di butik kami. Terima kasih 🙏' : 'Silakan hubungi kami bila membutuhkan informasi lebih lanjut. Terima kasih 🙏';
   return m;
 }
 async function custTap(k) {
@@ -1566,7 +1566,7 @@ async function renderMon(id) {
   const Y = v => T + ph - v / mx * ph, YP = p => T + ph - (p - pmin) / (pmax - pmin) * ph, kg = v => v >= 1000 ? nf(v / 1000, 1) + 'kg' : Math.round(v) + 'g';
   let s = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="Penjualan bulanan emas vs harga emas">`;
   for (let i = 0; i <= 4; i++) { const v = mx * i / 4, yy = Y(v); s += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="#e4e9f1"/><text x="${L - 6}" y="${yy + 4}" text-anchor="end" font-size="10" fill="#6a7893">${kg(v)}</text>`; const p = pmin + (pmax - pmin) * i / 4; s += `<text x="${W - R + 6}" y="${YP(p) + 4}" font-size="10" fill="#6a7893">${nf(p / 1e6, 2)}jt</text>`; }
-  const bar = (y, m, x0, op) => { let yy = Y(0), out = ''; SR.forEach(sn => { const g = (MO.m[ym(y, m)] || {})[sn] || 0; if (!g) return; const hh = g / mx * ph; yy -= hh; out += `<rect x="${x0}" y="${yy}" width="${bw}" height="${hh}" fill="${SC[sn] || '#B5B9C2'}" opacity="${op}"><title>${BLN3[m]} ${y} · ${esc(sn)}: ${nf(g, 1)} g</title></rect>`; }); return out; };
+  const bar = (y, m, x0, op) => { let yy = Y(0), out = ''; SR.forEach(sn => { const g = (MO.m[ym(y, m)] || {})[sn] || 0; if (!g) return; const hh = g / mx * ph; yy -= hh; out += `<rect x="${x0}" y="${yy}" width="${bw}" height="${hh}" fill="${SC[sn] || '#B5B9C2'}" opacity="${op}" style="cursor:pointer" onclick="monDetail('${ym(y, m)}')"><title>${BLN3[m]} ${y} · ${esc(sn)}: ${nf(g, 1)} g · klik untuk ringkasan per customer</title></rect>`; }); return out; };
   for (let m = 0; m < 12; m++) {
     const cx = L + gw * m + gw / 2;
     s += bar(py, m, cx - bw - 1, .3) + bar(cy, m, cx + 1, 1);
@@ -1579,7 +1579,30 @@ async function renderMon(id) {
   el.innerHTML = `<div class="sub">Batang = gram terjual per bulan (tahun ${py} transparan di kiri, ${cy} di kanan) · garis = rata-rata harga emas LM per gram</div>
   <div class="tabs">${yrs.map(y => `<button class="${y === cy ? 'on' : ''}" onclick="monYear(${y})">${y}</button>`).join('')}</div>${s}
   <div class="lgd">${SRA.map(n => `<span style="cursor:pointer;opacity:${chvOn(n) ? 1 : .35}" onclick="chvToggle('${n}')"><span style="color:${SC[n] || '#B5B9C2'}">■</span> ${esc(n)}</span>`).join(' &nbsp;')} &nbsp; <span style="color:#44506E">●—</span> harga ${cy} &nbsp; <span style="color:#44506E;opacity:.4">●- -</span> harga ${py}</div>
+  <div class="sub">Klik batang bulan untuk ringkasan per customer.</div>
   <div class="sub">Total ${cy}: <b>${nf(sum(cy) / 1000, 2)} kg</b> · ${py}: ${nf(sum(py) / 1000, 2)} kg${sum(py) ? ' · selisih ' + (sum(cy) >= sum(py) ? '+' : '') + nf((sum(cy) / sum(py) - 1) * 100, 1) + '%' : ''}</div>`;
+}
+// ===== ringkasan penjualan satu bulan per customer (dicocokkan per NIK) =====
+let MSD = {ym: '', rows: [], sort: 'tgl_desc'};
+async function monDetail(ymk) {
+  const [yy, mm] = ymk.split('-'); MSD = {ym: ymk, rows: [], sort: MSD.sort || 'tgl_desc'};
+  openDm('Penjualan ' + BLN3[+mm - 1] + ' ' + yy, '<div class="kv">Memuat…</div>');
+  try { MSD.rows = await get('&a=ms&m=' + ymk); if (!Array.isArray(MSD.rows)) throw MSD.rows.error || 'data tidak valid'; }
+  catch (x) { $('dmB').innerHTML = '<div class="insight">Gagal memuat: ' + esc(String(x)) + '</div>'; return; }
+  msRender();
+}
+function msSort(v) { MSD.sort = v; msRender(); }
+function msRender() {
+  const SR = D.perf.sources.filter(chvOn), gOf = r => SR.reduce((t, s) => t + (r[5][s] || 0), 0);
+  let L = MSD.rows.map(r => ({k: r[0], n: r[1], fe: r[2], f: r[3], l: r[4], g: gOf(r), t: r[6], loc: Object.keys(r[5]).filter(s => SR.indexOf(s) >= 0 && r[5][s] > 0)})).filter(x => x.g > 0);
+  const S = MSD.sort, cmp = {tgl_desc: (a, b) => b.l.localeCompare(a.l) || b.g - a.g, tgl_asc: (a, b) => a.l.localeCompare(b.l) || b.g - a.g, g_desc: (a, b) => b.g - a.g, g_asc: (a, b) => a.g - b.g}[S] || ((a, b) => b.g - a.g);
+  L.sort(cmp);
+  const tot = L.reduce((t, x) => t + x.g, 0), trx = L.reduce((t, x) => t + x.t, 0), nw = L.filter(x => x.fe && x.fe.slice(0, 7) === MSD.ym).length;
+  $('dmB').innerHTML = `<div class="ug"><div class="kv">Total gram<b>${gx(tot)}</b></div><div class="kv">Customer<b>${L.filter(x => x.k).length}</b></div><div class="kv">Transaksi<b>${trx}</b></div><div class="kv">Customer baru<b>${nw}</b></div></div>
+  <div class="sub">Sumber: ${esc(SR.join(', '))} (ikut pilihan tampil di grafik) · satu customer = satu NIK · transaksi yang sama tidak dihitung dua kali</div>
+  <label>Urutkan <select class="sel" onchange="msSort(this.value)">${[['tgl_desc', 'Tanggal beli terbaru'], ['tgl_asc', 'Tanggal beli terlama'], ['g_desc', 'Gramasi tertinggi'], ['g_asc', 'Gramasi terendah']].map(o => `<option value="${o[0]}"${o[0] === S ? ' selected' : ''}>${o[1]}</option>`).join('')}</select></label>
+  <div class="ovf"><table class="sm"><tr><th>#</th><th>Customer</th><th>Pertama kali beli</th><th>Beli di bulan ini (pertama – terakhir)</th><th>Total gram</th><th>Trx</th><th>Lokasi</th></tr>${L.map((x, i) => `<tr><td>${i + 1}</td><td style="text-align:left">${cLink(x.k, x.n, x.l)}</td><td>${x.fe ? fmtD(x.fe) + (x.fe.slice(0, 7) === MSD.ym ? ' <span class="tg" style="background:#0e9f6e">Baru</span>' : '') : '-'}</td><td>${x.f === x.l ? fmtD(x.f) : fmtD(x.f) + ' – ' + fmtD(x.l)}</td><td><b>${nf(x.g, 2)} g</b></td><td>${x.t}</td><td>${x.loc.map(s => esc(srcName(s))).join(', ')}</td></tr>`).join('')}</table></div>`;
+  custPre($('dmB'));
 }
 function route() {
   let v = (location.hash || '').slice(1);
