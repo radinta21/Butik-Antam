@@ -198,7 +198,7 @@ body.staff .mgr{display:none!important}body:not(.staff) .stf{display:none!import
     <section class="c12 mgr"><div class="card"><h3>Forecast &amp; Safety Stock Emas Batangan</h3><div class="sub" id="fcInfo"></div>
       <label>Lead time (hari) <input type="number" class="sel" id="fcL" value="7" min="1" max="60" onchange="renderFc()" style="width:80px"></label> <label>Tingkat layanan <select class="sel" id="fcZ" onchange="renderFc()"><option value="1.28">90%</option><option value="1.65" selected>95%</option><option value="2.05">98%</option></select></label>
       <div class="ovf" id="fcT"></div></div></section>
-    <section class="c12"><div class="card"><h3>Restock &amp; Transfer Stok</h3><div class="sub">Catatan monitoring; angka stok di atas tetap mengikuti tab stok.</div><div id="mutF"></div><div class="ovf" id="mutL" style="margin-top:12px"></div></div></section>
+    <section class="c12"><div class="card"><h3>Restock, In Transit &amp; Transfer Stok</h3><div class="sub">Tabel Stok Harian LM di atas tidak berubah. Restock, in transit, dan transfer dicatat terpisah di sini.</div><div class="tabs" id="mCh"></div><select class="sel" id="mCat" onchange="stCat=this.value;renderStock()" aria-label="Kategori stok"></select><div id="mutF"></div><div class="ovf" id="mutL" style="margin-top:12px"></div></div></section>
   </div>
 
   <!-- ============ TARGET ============ -->
@@ -287,7 +287,7 @@ body.staff .mgr{display:none!important}body:not(.staff) .stf{display:none!import
 </main>
 <nav class="bn">
   <div class="bl"><a class="m" href="#dash">🏠<span>Home</span></a><a class="m" href="#stok">📦<span>Stock</span></a><a class="m" href="#target">🎯<span>Target</span></a></div>
-  <a class="up" href="#review" onclick="window.scrollTo(0,0)" aria-label="Upload rating Google"><b>📷</b><span>Upload Rating</span></a>
+  <a class="up" href="#review" onclick="window.scrollTo(0,0);quickCam()" aria-label="Upload rating Google (langsung buka kamera)"><b>📷</b><span>Upload Rating</span></a>
   <div class="br"><a class="m" href="#visit">🤝<span>Visit</span></a><a class="m" href="#prospek">📇<span>Customer</span></a><a class="m" onclick="menu(1)">☰<span>Menu</span></a><a class="s" href="#problem">📝<span>Problem</span></a><a class="s" onclick="logout()">⎋<span>Keluar</span></a></div>
 </nav>
 <div class="modal" id="fm"><form onsubmit="return fmSubmit(event)" style="width:min(680px,95vw);max-height:92vh;overflow:auto"><div class="top"><h3 id="fmT"></h3><button type="button" class="btn" onclick="$('fm').classList.remove('show')">Tutup</button></div><div id="fmF" class="fgrid"></div><div id="fmPh"></div><div id="fmFw"></div><div id="fmP"></div><div style="display:flex;gap:8px"><button class="gold" style="flex:1">Simpan</button><button type="button" class="btn" id="fmDel" style="display:none;background:#7a1f1f;border-color:#d93636" onclick="fmDelete()">Hapus</button></div><small id="fmM" style="color:var(--m)"></small></form></div>
@@ -682,11 +682,13 @@ function drawQ() {
   $('uQ').innerHTML = Q.slice(-5).reverse().map(x => `<div class="kv" style="margin-top:6px"><small>${esc(x.c || 'Tanpa nama')} · ★${x.b}: ${x.s === 'ok' ? 'Tersimpan ✔' : x.s === 'gagal' ? 'Gagal (' + esc(x.err) + ') <button class="ib" onclick="retry(\'' + x.id + '\')">Coba lagi</button>' : 'Mengirim…'}</small></div>`).join('');
 }
 const retry = id => { const x = Q.find(y => y.id === id); if (x) send(x); };
+// tombol tengah (HP): langsung buka kamera; foto otomatis terkirim (bintang 5, nama customer opsional bisa diisi nanti)
+function quickCam() { const i = $('uCam'); if (i) i.click(); }
 async function pickUp(el) {
   const f = el.files[0]; if (!f) return;
   const x = {id: 'U' + Date.now() + Math.random().toString(36).slice(2, 8), c: $('uCust').value.trim(), b: $('uStar').value};
   try { x.p = await shrink(f, 1024, .65); } catch (e) { alert(e); return; }
-  el.value = ''; $('uCust').value = ''; $('uStar').value = '5'; Q = Q.filter(y => y.s !== 'ok').concat(Q.filter(y => y.s === 'ok').slice(-4), x); send(x);
+  el.value = ''; $('uCust').value = ''; $('uStar').value = '5'; Q = Q.filter(y => y.s !== 'ok').concat(Q.filter(y => y.s === 'ok').slice(-4), x); toast('Mengirim bukti rating…'); send(x);
 }
 async function send(x) {
   const u = ME && ME.u; x.s = 'kirim'; saveQ(); drawQ();
@@ -839,13 +841,13 @@ function renderDashCust() {
 }
 function waCust(c) {
   const hp = D.hargaPair, sapa = c.n && !/^NIK/.test(c.n) ? 'Bapak/Ibu ' + c.n : 'Bapak/Ibu';
-  let m = `Halo ${sapa}, terima kasih atas kepercayaan Bapak/Ibu bertransaksi emas di Butik Emas LM ANTAM Semarang \n\n Perkenalkan, Saya Yoga, Manager Butik Emas LM ANTAM Semarang. Mohon berkenan menyimpan nomor ini agar Bapak/Ibu mendapat informasi harga dan ketersediaan emas terbaru\n\n`;
+  let m = `Halo ${sapa}, terima kasih atas kepercayaan Bapak/Ibu bertransaksi emas di Butik Emas LM ANTAM Semarang 🙏\n\nPerkenalkan, kami dari tim Sales Butik Emas LM ANTAM Semarang. Mohon berkenan menyimpan nomor ini agar Bapak/Ibu mendapat informasi harga dan ketersediaan emas terbaru.\n\n`;
   if (hp) {
     m += `Harga emas LM ${hp.d === today() ? 'hari ini' : 'terakhir'} (${sd(hp.d)}): ${fullRp(hp.v)}/gram`;
     if (hp.pv) { const df = hp.v - hp.pv; m += df === 0 ? ` (tidak berubah dibanding ${sd(hp.pd)})` : ` (${df > 0 ? 'naik' : 'turun'} ${fullRp(Math.abs(df))} dibanding ${sd(hp.pd)})`; }
     m += '.\n\n';
   }
-  m += c.lp ? 'Sudah cukup lama kita belum berjumpa, jika ada hal yang perlu ditanyakan jangan sungkan untuk kembali menghubungi kami. Kami tunggu kunjungan Bapak/Ibu kembali di butik kami. Terima kasih' : 'Jangan sungka menghubungi kami bila membutuhkan informasi lebih lanjut. Terima kasih';
+  m += c.lp ? 'Sudah cukup lama kami belum berjumpa. Kami tunggu kunjungan Bapak/Ibu kembali di butik kami. Terima kasih 🙏' : 'Silakan hubungi kami bila membutuhkan informasi lebih lanjut. Terima kasih 🙏';
   return m;
 }
 async function custTap(k) {
@@ -1258,9 +1260,9 @@ function renderCustomers() {
     (tot > cvN ? `<div style="text-align:center;margin-top:10px"><button class="ib" onclick="cvN+=100;renderCustomers()">Tampilkan lebih banyak (${cvN} dari ${tot})</button></div>` : `<div class="sub" style="margin-top:8px">${tot} customer</div>`);
 }
 const fuOf = k => (D.fuMap && D.fuMap[k]) || [];
-function fuHtml(c) {
+function fuHtml(c, force) {
   const L = fuOf(c.k);
-  if (!(c.p || c.pp || c.ph || c.nc || L.length)) return '';
+  if (!force && !(c.p || c.pp || c.ph || c.nc || L.length)) return '';
   return `<div style="margin-top:12px;padding:12px;background:var(--soft);border-radius:12px"><b>Bukti follow up (${L.length})</b>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><select id="fuJ" class="sel"><option>WhatsApp</option><option>Visit</option></select><input id="fuC" class="sel" placeholder="Catatan (opsional)" maxlength="200" style="flex:1;min-width:140px">
     <button class="btn2" onclick="$('fuCam').click()">📷 Kamera</button><button class="btn2" onclick="$('fuGal').click()">Galeri / screenshot</button>
@@ -1276,7 +1278,12 @@ async function fuUp(el) {
     if (cvCur === k) { cvDraw(); $('fuM').textContent = 'Tersimpan ✔'; } render();
   } catch (x) { m.textContent = 'Gagal: ' + x; }
 }
-function cvOpen(k) { cvCur = k; cvDraw(); $('txm').classList.add('show'); }
+function cvOpen(k) { if ($('dmPanel')) $('dmPanel').innerHTML = ''; cvCur = k; cvDraw(); $('txm').classList.add('show'); }
+function hpPanel(c, hp) {
+  return `<div style="margin-top:12px;padding:12px;background:var(--soft);border-radius:12px"><div style="font-size:13px;margin-bottom:6px"><b>Nomor telepon / WhatsApp</b></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="cvHp" onchange="cvSaveHp()" ${hpOfK(c.k) && ME.role === 'asm' ? 'readonly' : ''} inputmode="tel" value="${esc(hp)}" placeholder="mis. 0812…" style="flex:1;min-width:160px;padding:10px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--t);font:inherit"><button class="btn2 ${hp ? 'ed' : ''}" onclick="cvSaveHp()">Simpan</button>${hp ? `<a class="btn2" style="text-decoration:none;display:inline-block;background:#128c4a" target="_blank" rel="noopener" href="https://wa.me/${waNum(hp)}?text=${encodeURIComponent(waCust(cwa(c)))}">💬 WhatsApp</a>` : ''}</div>
+    <small id="cvHpM" style="color:var(--m)"></small>${hp ? `<div class="sub" style="white-space:pre-wrap;margin:8px 0 0">${esc(waCust(cwa(c)))}</div>` : '<div class="sub" style="margin:8px 0 0">Isi nomor, lalu tombol WhatsApp muncul dengan pesan terima kasih, perkenalan, permintaan simpan kontak &amp; harga emas hari ini.</div>'}</div>`;
+}
 function cvDraw() {
   const c = ((CU || {}).list || []).find(x => x.k === cvCur); if (!c) return;
   const hp = hpOfK(c.k) || (custFind(c.k) || {}).hp || '', g = CU.cfg.gram, kv = (a, b) => `<tr><td style="text-align:left">${a}</td><td style="text-align:right"><b>${b}</b></td></tr>`;
@@ -1285,9 +1292,7 @@ function cvDraw() {
   $('txT').innerHTML = `${esc(c.n)} ${vipTag(c.p)}`;
   $('txB').innerHTML = `<table>${kv('Alamat', esc(c.a) || '-')}${kv('NIK', '•••• •••• •••• ' + esc(c.nk))}${kv('Total gramasi emas', gx(c.g))}${kv('Total nilai transaksi', c.v > 1e5 ? fullRp(c.v) : '-')}${kv('Jumlah transaksi', c.t)}${kv('Rata-rata gram / transaksi', nf(c.t ? c.g / c.t : 0) + ' g')}${kv('Transaksi pertama', fmtD(c.f))}${kv('Transaksi terakhir', fmtD(c.l) + ' (' + daysAgo(c.l) + ' hari lalu)')}${kv('Gramasi favorit', c.tp.length ? c.tp.map(t => gm(t[0]).replace('.', ',') + ' × ' + t[1]).join(' · ') : '-')}${kv('Status VIP', (c.p ? vipTag(c.p) + ' ' : '') + '<small style="font-weight:400">' + why + '</small>')}</table>
   <div style="margin-top:10px;font-size:13px">Gram emas per bulan (batas VIP ${g} g)</div><div class="ovf"><table class="sm"><tr>${CU.pk.map(m => `<th>${ml(m)}</th>`).join('')}<th>Bulan ini</th></tr><tr>${c.h.map(x => `<td style="${hi(x)}">${nf(x)}</td>`).join('')}<td style="${hi(c.cm)}">${nf(c.cm)}</td></tr></table></div>
-  <div style="margin-top:12px;padding:12px;background:var(--soft);border-radius:12px"><div style="font-size:13px;margin-bottom:6px"><b>Nomor telepon / WhatsApp</b></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="cvHp" onchange="cvSaveHp()" ${hpOfK(c.k) && ME.role === 'asm' ? 'readonly' : ''} inputmode="tel" value="${esc(hp)}" placeholder="mis. 0812…" style="flex:1;min-width:160px;padding:10px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--t);font:inherit"><button class="btn2 ${hp ? 'ed' : ''}" onclick="cvSaveHp()">Simpan</button>${hp ? `<a class="btn2" style="text-decoration:none;display:inline-block;background:#128c4a" target="_blank" rel="noopener" href="https://wa.me/${waNum(hp)}?text=${encodeURIComponent(waCust(cwa(c)))}">💬 WhatsApp</a>` : ''}</div>
-    <small id="cvHpM" style="color:var(--m)"></small>${hp ? `<div class="sub" style="white-space:pre-wrap;margin:8px 0 0">${esc(waCust(cwa(c)))}</div>` : '<div class="sub" style="margin:8px 0 0">Isi nomor, lalu tombol WhatsApp muncul dengan pesan terima kasih, perkenalan, permintaan simpan kontak &amp; harga emas hari ini.</div>'}</div>` + fuHtml(c);
+  ${hpPanel(c, hp)}` + fuHtml(c);
 }
 let hpBusy = '';
 async function cvSaveHp() {
@@ -1399,6 +1404,7 @@ function custPre(el) {
   if (k.length) getHist(k).catch(() => {});
 }
 async function custSum(k, ref, mon) {
+  cvCur = k; $('txB').innerHTML = ''; // satu salinan panel kontak/FU saja
   csK = k; openDm('Ringkasan pembelian', '<div class="kv">Memuat…</div>');
   let R; try { R = (await getHist([k]))[0]; } catch (x) { if (csK === k) $('dmB').innerHTML = '<div class="insight">Gagal memuat: ' + esc(x) + '</div>'; return; }
   if (csK !== k) return;
@@ -1411,36 +1417,77 @@ async function custSum(k, ref, mon) {
   const info = !ref ? '' : `<div class="insight" style="margin-bottom:10px">${P.length ? `<b>Sudah pernah transaksi</b> sebelum ${fmtD(ref)}: ${nP} transaksi, pertama ${fmtD(P[P.length - 1][0])}, terakhir sebelumnya ${fmtD(P[0][0])} di ${esc(srcName(P[0][6]))}.` : `<b>Customer baru</b>: belum ada transaksi emas sebelum ${fmtD(ref)}.`}</div>`;
   const Lk = {}; R.forEach((r, i) => { const e = Lk[r[6]] = Lk[r[6]] || {t: new Set(), g: 0, a: r[0], b: r[0]}; e.t.add(r[7] || i); e.g += r[4]; e.a = r[0]; });
   const lok = `<div class="dt-h">Lokasi pembelian</div><div class="ovf"><table class="sm"><tr><th>Lokasi</th><th>Transaksi</th><th>Gram</th><th>Pertama</th><th>Terakhir</th></tr>${Object.keys(Lk).map(n => `<tr><td style="text-align:left"><b>${esc(srcName(n))}</b></td><td>${Lk[n].t.size}</td><td>${nf(Lk[n].g, 2)} g</td><td>${fmtD(Lk[n].a)}</td><td>${fmtD(Lk[n].b)}</td></tr>`).join('')}</table></div>`;
-  $('dmB').innerHTML = info + `<div class="ug">${K.map(x => `<div class="kv">${x[0]}<b>${x[1]}</b></div>`).join('')}</div>
+  const hpv = c ? (hpOfK(c.k) || (custFind(c.k) || {}).hp || '') : '';
+  $('dmB').innerHTML = (c && !c.corp ? `<div id="dmPanel">${hpPanel(c, hpv)}${fuHtml(c, true)}</div>` : '') + info + `<div class="ug">${K.map(x => `<div class="kv">${x[0]}<b>${x[1]}</b></div>`).join('')}</div>
   ${lok}
   <div class="dt-h">Gramasi yang dibeli</div><div>${Object.keys(U).sort((a, b) => a - b).map(u => `<span class="tg" style="background:#6a7893">${gm(+u)} × ${U[u]}</span>`).join(' ') || '-'}</div>
   <div class="dt-h">${mon ? 'Transaksi bulan ini (gram tertinggi → terendah)' : 'Riwayat pembelian'}</div><div class="ovf"><table class="sm"><tr><th>Tanggal</th><th>Produk</th><th>Qty</th><th>Gram</th><th>Nilai</th><th>Lokasi</th></tr>${(mon ? R.filter(r => r[0].slice(0, 7) === mon).sort((a, b) => b[4] - a[4]) : R).map(r => `<tr><td>${fmtD(r[0])}</td><td style="text-align:left">${esc(r[1]) || '-'}</td><td>${r[3] || '-'}</td><td>${nf(r[4], 2)} g</td><td>${r[5] ? fullRp(r[5]) : '-'}</td><td>${esc(srcName(r[6]))}</td></tr>`).join('')}</table></div>`;
 }
-// ===== restock & transfer =====
+// ===== restock, in transit & transfer (tabel aktual tidak diubah; semua tercatat terpisah di sheet "Mutasi Stok") =====
+let MT = {j: 'Restock', dari: 0, ke: 1, it: [], M: null};
+const mtChOf = m => m.ch || 'Offline';
+function mutModel(it) {
+  const gs = [...new Set(it.map(x => x.g))].sort((a, b) => a - b), grps = [...new Set(it.map(x => x.grp))], locs = [...new Set(it.map(x => x.loc))], rows = [];
+  grps.forEach(g => locs.forEach(l => { if (it.some(x => x.grp === g && x.loc === l)) rows.push({g: g, l: l}); }));
+  const lab = r => [grps.length > 1 ? r.g : '', locs.length > 1 || grps.length === 1 ? r.l : ''].filter(Boolean).join(' · ');
+  const q = (r, g) => { const x = it.find(y => y.grp === r.g && y.loc === r.l && y.g === g); return x ? x.q : null; };
+  const td = (D.mutasi || []).filter(m => m.d === D.meta.date && mtChOf(m) === stCh && m.cat === stCat && (m.tipe === 'Restock' || m.tipe === 'In Transit'));
+  return {gs, rows, lab, q, hasToday: td.length > 0, add: (l, g) => td.filter(m => m.ke === l && m.g === g).reduce((s, m) => s + m.q, 0)};
+}
 function renderMut(it) {
-  const F = $('mutF'), can = FULL(), gs = [...new Set((D.stock || []).filter(x => x.c === stCat).map(x => x.g))].sort((a, b) => a - b);
-  const locs = [...new Set(['Semarang', 'Exhibition', 'Exhibition 2'].concat((D.stock || []).map(x => x.loc)))].filter(Boolean);
-  const opt = d => locs.map(l => `<option${l === d ? ' selected' : ''}>${esc(l)}</option>`).join('');
-  const typing = F.contains(document.activeElement) || [...F.querySelectorAll('[data-g]')].some(x => x.value);
-  if (!can) F.innerHTML = '';
-  else if (F.dataset.cat !== stCat || !typing) {
-    F.dataset.cat = stCat;
-    F.innerHTML = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><label>Tanggal <input type="date" class="sel" id="mtT" value="${today()}"></label><label>Jenis <select class="sel" id="mtJ" onchange="$('mtDW').style.display=this.value==='Restock'?'none':''"><option>Restock</option><option>Transfer</option><option>In Transit</option><option>Plan Transfer</option></select></label><label id="mtDW" style="display:none">Dari <select class="sel" id="mtD">${opt('Semarang')}</select></label><label>Ke <select class="sel" id="mtK">${opt('Semarang')}</select></label></div>
-    <div class="ovf"><table><tr>${gs.map(g => `<th>${gm(g)}</th>`).join('')}</tr><tr>${gs.map(g => `<td><input type="number" min="0" inputmode="numeric" data-g="${g}" style="width:64px" aria-label="pcs ${gm(g)}"></td>`).join('')}</tr></table></div>
-    <input class="sel" id="mtN" placeholder="Catatan (opsional)"> <button class="gold" onclick="saveMut(this)">Simpan</button>`;
+  const F = $('mutF'); MT.it = it;
+  $('mCh').innerHTML = $('tCh').innerHTML; $('mCat').innerHTML = $('stCatSel').innerHTML;
+  if (!FULL()) F.innerHTML = '';
+  else {
+    const key = stCh + '|' + stCat + '|' + MT.j, typing = F.contains(document.activeElement) || [...F.querySelectorAll('input[type=number]')].some(x => x.value);
+    if (F.dataset.key !== key || !typing) { F.dataset.key = key; drawMut(); }
   }
   const R = {};
-  (D.mutasi || []).filter(m => m.cat === stCat).forEach(m => { const k = m.id.split('-')[0], e = R[k] || (R[k] = {m: m, q: {}, ids: []}); e.q[m.g] = (e.q[m.g] || 0) + m.q; e.ids.push(m.id); });
-  const L = Object.values(R).sort((a, b) => b.m.d.localeCompare(a.m.d) || b.m.id.localeCompare(a.m.id)).slice(0, 60), G = [...new Set(L.flatMap(e => Object.keys(e.q).map(Number)))].sort((a, b) => a - b);
-  $('mutL').innerHTML = L.length ? `<table class="sm"><tr><th>Tanggal</th><th>Jenis</th><th>Lokasi</th>${G.map(g => `<th>${gm(g)}</th>`).join('')}<th>Oleh</th></tr>${L.map(e => `<tr><td>${fmtD(e.m.d)}</td><td>${esc(e.m.tipe)}</td><td>${e.m.dari ? esc(e.m.dari) + ' → ' : '→ '}${esc(e.m.ke)}${e.m.note ? '<br><small>' + esc(e.m.note) + '</small>' : ''}</td>${G.map(g => `<td>${e.q[g] ? e.q[g] + ' pcs' : '–'}</td>`).join('')}<td>${esc(e.m.by)}${can && (e.m.tipe === 'In Transit' || e.m.tipe === 'Plan Transfer') ? ` <button class="ib" onclick="doneMut('${e.ids.join(',')}')">✔ Diterima</button>` : ''}${ME.role === 'admin' ? ` <button class="ib" onclick="delMut('${e.ids.join(',')}')">Hapus</button>` : ''}</td></tr>`).join('')}</table>` : '<div class="kv">Belum ada catatan restock / transfer.</div>';
+  (D.mutasi || []).filter(m => mtChOf(m) === stCh && m.cat === stCat).forEach(m => { const k = m.id.split('-')[0] + '|' + m.dari + '|' + m.ke, e = R[k] || (R[k] = {m: m, q: {}, ids: []}); e.q[m.g] = (e.q[m.g] || 0) + m.q; e.ids.push(m.id); });
+  const L = Object.values(R).sort((a, b) => b.m.d.localeCompare(a.m.d) || b.m.id.localeCompare(a.m.id)).slice(0, 60), G = [...new Set(L.flatMap(e => Object.keys(e.q).map(Number)))].sort((a, b) => a - b), can = FULL();
+  $('mutL').innerHTML = L.length ? `<div class="dt-h">Riwayat catatan</div><table class="sm"><tr><th>Tanggal</th><th>Jenis</th><th>Lokasi</th>${G.map(g => `<th>${gm(g)}</th>`).join('')}<th>Oleh</th></tr>${L.map(e => `<tr><td>${fmtD(e.m.d)}</td><td>${esc(e.m.tipe)}</td><td>${e.m.dari ? esc(e.m.dari) + ' → ' : '→ '}${esc(e.m.ke)}${e.m.note ? '<br><small>' + esc(e.m.note) + '</small>' : ''}</td>${G.map(g => `<td>${e.q[g] ? e.q[g] + ' pcs' : '–'}</td>`).join('')}<td>${esc(e.m.by)}${can && (e.m.tipe === 'In Transit' || e.m.tipe === 'Plan Transfer') ? ` <button class="ib" onclick="doneMut('${e.ids.join(',')}')">✔ Diterima</button>` : ''}${ME.role === 'admin' ? ` <button class="ib" onclick="delMut('${e.ids.join(',')}')">Hapus</button>` : ''}</td></tr>`).join('')}</table>` : '<div class="kv">Belum ada catatan restock / in transit / transfer untuk pilihan ini.</div>';
+}
+function drawMut() {
+  const M = MT.M = mutModel(MT.it), F = $('mutF'), tr = MT.j === 'Transfer' || MT.j === 'Plan Transfer';
+  if (!M.rows.length) { F.innerHTML = '<div class="kv">Belum ada data stok untuk pilihan ini.</div>'; return; }
+  MT.dari = Math.min(MT.dari, M.rows.length - 1); MT.ke = Math.min(MT.ke === MT.dari ? (MT.dari + 1) % M.rows.length : MT.ke, M.rows.length - 1);
+  const opt = sel => M.rows.map((r, i) => `<option value="${i}"${i === sel ? ' selected' : ''}>${esc(M.lab(r))}</option>`).join(''), head = `<tr><th>${stCat === 'Gift Series' ? 'Series' : 'Lokasi'}</th>${M.gs.map(g => `<th>${gm(g)}</th>`).join('')}</tr>`;
+  const base = (r, g) => { const q = M.q(r, g); return q === null ? null : q + (tr ? M.add(M.lab(r), g) : 0); };
+  const rowsT = f => M.rows.map((r, ri) => `<tr><td style="text-align:left">${esc(M.lab(r))}</td>${M.gs.map((g, gi) => f(r, ri, g, gi)).join('')}</tr>`).join('');
+  const t1 = `<div><div class="dt-h">${tr ? (M.hasToday ? 'Stok dasar: Stok Harian + Restock / In Transit hari ini' : 'Stok Harian LM di Butik') : 'Stok aktual (Stok Harian LM)'}</div><table class="sm">${head}${rowsT((r, ri, g) => { const b = base(r, g); return `<td>${b === null ? '–' : b + ' pcs'}</td>`; })}</table></div>`;
+  const t2 = tr ? `<div><div class="dt-h">Jumlah transfer (pcs)</div><table class="sm">${head}<tr><td style="text-align:left">Transfer</td>${M.gs.map((g, gi) => `<td><input type="number" min="0" inputmode="numeric" id="mt${gi}" oninput="mutCalc()" style="width:64px" aria-label="transfer ${gm(g)}"></td>`).join('')}</tr></table></div>`
+    : `<div><div class="dt-h">Input ${MT.j === 'In Transit' ? 'In Transit' : 'Restock'} (pcs)</div><table class="sm">${head}${rowsT((r, ri, g, gi) => M.q(r, g) === null ? '<td>–</td>' : `<td><input type="number" min="0" inputmode="numeric" id="mi${ri}_${gi}" oninput="mutCalc()" style="width:64px" aria-label="${esc(M.lab(r))} ${gm(g)}"></td>`)}</table></div>`;
+  const t3 = `<div><div class="dt-h">${tr ? 'Saldo setelah transfer' : 'Stok setelah ' + (MT.j === 'In Transit' ? 'in transit' : 'restock')}</div><table class="sm">${head}${rowsT((r, ri, g, gi) => { const b = base(r, g); return `<td id="mo${ri}_${gi}">${b === null ? '–' : b + ' pcs'}</td>`; })}</table></div>`;
+  F.innerHTML = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;align-items:end"><label>Jenis <select class="sel" id="mtJ" onchange="MT.j=this.value;$('mutF').dataset.key='';drawMut()">${['Restock', 'In Transit', 'Transfer', 'Plan Transfer'].map(j => `<option${j === MT.j ? ' selected' : ''}>${j}</option>`).join('')}</select></label><label>Tanggal <input type="date" class="sel" id="mtT" value="${today()}"></label>${tr ? `<label>Dari <select class="sel" id="mtD" onchange="MT.dari=+this.value;mutCalc()">${opt(MT.dari)}</select></label><label>Ke <select class="sel" id="mtK" onchange="MT.ke=+this.value;mutCalc()">${opt(MT.ke)}</select></label>` : ''}<input class="sel" id="mtN" placeholder="Catatan (opsional)" maxlength="60"><button class="gold" onclick="saveMut(this)">Simpan</button></div><small id="mtM" style="color:var(--m)"></small>
+  <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start;overflow-x:auto">${t1}${t2}${t3}</div>`;
+}
+function mutCalc() {
+  const M = MT.M; if (!M) return; const tr = MT.j === 'Transfer' || MT.j === 'Plan Transfer'; let bad = '';
+  const d = tr ? +$('mtD').value : -1, k = tr ? +$('mtK').value : -1;
+  if (tr && d === k) bad = 'Lokasi asal dan tujuan harus berbeda';
+  M.rows.forEach((r, ri) => M.gs.forEach((g, gi) => {
+    const el = $('mo' + ri + '_' + gi), q = M.q(r, g); if (!el || q === null) return;
+    const b = q + (tr ? M.add(M.lab(r), g) : 0); let x = 0;
+    if (tr) { const t = +($('mt' + gi).value) || 0; if (d !== k) { if (ri === d) x -= t; if (ri === k) x += t; } }
+    else { const i = $('mi' + ri + '_' + gi); x = i ? (+i.value || 0) : 0; }
+    el.innerHTML = (b + x) + ' pcs' + (x ? ` <small style="color:${x > 0 ? '#1f9d55' : '#d93636'}">(${x > 0 ? '+' : ''}${x})</small>` : ''); el.style.fontWeight = x ? '700' : '';
+    el.style.color = b + x < 0 ? '#d93636' : ''; if (b + x < 0 && !bad) bad = 'Jumlah transfer melebihi stok lokasi asal';
+  }));
+  $('mtM').textContent = bad;
 }
 async function saveMut(btn) {
-  const rows = [...$('mutF').querySelectorAll('[data-g]')].map(x => ({g: +x.dataset.g, q: +x.value})).filter(x => x.q > 0);
+  const M = MT.M; if (!M) return; const tr = MT.j === 'Transfer' || MT.j === 'Plan Transfer', rows = []; let dari = '', ke = '';
+  if (tr) {
+    const d = +$('mtD').value, k = +$('mtK').value; if (d === k) return toast('Lokasi asal dan tujuan harus berbeda');
+    M.gs.forEach((g, gi) => { const q = +$('mt' + gi).value; if (q > 0) rows.push({g: g, q: q}); });
+    for (const x of rows) { const b = M.q(M.rows[d], x.g), base = b === null ? 0 : b + M.add(M.lab(M.rows[d]), x.g); if (x.q > base) return toast('Transfer ' + gm(x.g) + ' melebihi stok asal (' + base + ' pcs)'); }
+    dari = M.lab(M.rows[d]); ke = M.lab(M.rows[k]);
+  } else M.rows.forEach((r, ri) => M.gs.forEach((g, gi) => { const el = $('mi' + ri + '_' + gi), q = el ? +el.value : 0; if (q > 0) rows.push({g: g, q: q, ke: M.lab(r)}); }));
   if (!rows.length) return toast('Isi jumlah minimal satu gramasi');
   btn.disabled = true;
   try {
-    await post({action: 'mutasi', rows: rows, cat: stCat, tgl: $('mtT').value, tipe: $('mtJ').value, dari: $('mtD').value, ke: $('mtK').value, note: $('mtN').value});
-    $('mutF').innerHTML = ''; $('mutF').dataset.cat = ''; document.activeElement.blur(); toast('Tersimpan ✔'); load();
+    await post({action: 'mutasi', rows: rows, cat: stCat, ch: stCh, tgl: $('mtT').value, tipe: MT.j, dari: dari, ke: ke, note: $('mtN').value});
+    $('mutF').dataset.key = ''; toast('Tersimpan ✔'); load();
   } catch (x) { btn.disabled = false; alert('Gagal menyimpan: ' + x); }
 }
 async function doneMut(ids) {
