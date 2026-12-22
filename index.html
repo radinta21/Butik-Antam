@@ -841,13 +841,13 @@ function renderDashCust() {
 }
 function waCust(c) {
   const hp = D.hargaPair, sapa = c.n && !/^NIK/.test(c.n) ? 'Bapak/Ibu ' + c.n : 'Bapak/Ibu';
-  let m = `Halo ${sapa}, terima kasih atas kepercayaan Bapak/Ibu bertransaksi emas di Butik Emas LM ANTAM Semarang 🙏\n\nPerkenalkan, kami dari tim Sales Butik Emas LM ANTAM Semarang. Mohon berkenan menyimpan nomor ini agar Bapak/Ibu mendapat informasi harga dan ketersediaan emas terbaru.\n\n`;
+  let m = `Halo ${sapa}, terima kasih atas kepercayaan Bapak/Ibu bertransaksi emas di Butik Emas LM ANTAM Semarang 🙏\n\nPerkenalkan, saya Yoga Manager Butik Emas LM ANTAM Semarang. Mohon berkenan menyimpan nomor ini agar Bapak/Ibu mendapat informasi harga dan ketersediaan emas terbaru.\n\n`;
   if (hp) {
     m += `Harga emas LM ${hp.d === today() ? 'hari ini' : 'terakhir'} (${sd(hp.d)}): ${fullRp(hp.v)}/gram`;
     if (hp.pv) { const df = hp.v - hp.pv; m += df === 0 ? ` (tidak berubah dibanding ${sd(hp.pd)})` : ` (${df > 0 ? 'naik' : 'turun'} ${fullRp(Math.abs(df))} dibanding ${sd(hp.pd)})`; }
     m += '.\n\n';
   }
-  m += c.lp ? 'Sudah cukup lama kami belum berjumpa. Kami tunggu kunjungan Bapak/Ibu kembali di butik kami. Terima kasih 🙏' : 'Silakan hubungi kami bila membutuhkan informasi lebih lanjut. Terima kasih 🙏';
+  m += c.lp ? 'Sudah cukup lama kita belum berjumpa. Kami mengharapkan kembali kunjungan Bapak/Ibu di butik kami. Terima kasih 🙏' : 'Jangan sungkan, bila membutuhkan informasi lebih lanjut boleh chat nomor ini. Saya akan membantu dengan senang hati, Terima kasih 🙏';
   return m;
 }
 async function custTap(k) {
